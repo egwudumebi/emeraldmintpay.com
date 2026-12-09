@@ -9,7 +9,7 @@
     lede="Choose what this preview session may remember. Essential cookies stay on, because the forms need them."
 >
     @if (session('status'))
-        <p class="mb-6 rounded-2xl border border-mint/30 bg-mint/10 px-4 py-3 text-sm text-mint">{{ session('status') }}</p>
+        <x-alert type="success" :messages="[session('status')]" />
     @endif
 
     <form method="POST" action="{{ route('legal.cookies.update') }}" class="space-y-4">

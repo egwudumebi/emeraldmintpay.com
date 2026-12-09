@@ -11,9 +11,7 @@
     @if (! $shouldOpenCardModal)
         @include('partials.desk.flash')
     @elseif (session('status'))
-        <div class="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-sm font-semibold text-emerald-900 shadow-xs" data-dismissible>
-            <span>{{ session('status') }}</span>
-        </div>
+        <x-alert type="success" theme="light" :messages="[session('status')]" />
     @endif
 
     @php

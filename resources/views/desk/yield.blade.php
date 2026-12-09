@@ -5,7 +5,7 @@
 @section('content')
 <x-desk-page title="Treasury yield" lede="BTC, ETH, and USDC accrue daily yield directly to your custody balances.">
     @if (session('status'))
-        <p class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-desk-teal">{{ session('status') }}</p>
+        <x-alert type="success" theme="light" :messages="[session('status')]" />
     @endif
 
     @if ($blocked)

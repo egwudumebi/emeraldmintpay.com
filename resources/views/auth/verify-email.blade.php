@@ -7,12 +7,6 @@
         title="Verify your email address"
         subtitle="We sent a secure verification link to {{ $email }}. Click the link in your inbox to unlock your account."
     >
-        @if (session('status'))
-            <div class="mb-5 rounded-2xl border border-mint/40 bg-mint/10 px-4 py-3 text-xs font-semibold text-mint">
-                {{ session('status') }}
-            </div>
-        @endif
-
         <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <div class="flex items-center gap-4">
                 <span class="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-mint/15 text-mint ring-1 ring-mint/30">

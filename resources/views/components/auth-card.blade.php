@@ -26,22 +26,7 @@
                 <p class="mt-2 text-sm leading-relaxed text-silver/70">{{ $subtitle }}</p>
 
                 <div class="mt-8">
-                    @if ($errors->any())
-                        <div class="mb-5 rounded-2xl border border-rose-400/40 bg-rose-950/70 px-4 py-3.5 text-xs text-rose-100 shadow-sm" role="alert">
-                            <p class="font-bold text-rose-200">Please fix the following:</p>
-                            <ul class="mt-1.5 list-disc space-y-1 pl-4 text-rose-100">
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
-
-                    @if (session('status'))
-                        <div class="mb-5 rounded-2xl border border-mint/40 bg-mint/10 px-4 py-3 text-xs font-semibold text-mint" role="status">
-                            {{ session('status') }}
-                        </div>
-                    @endif
+                    @include('partials.flash')
 
                     {{ $slot }}
                 </div>
