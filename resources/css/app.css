@@ -10,7 +10,7 @@
     --color-canopy: #093a24;
     --color-mint: #00ffab;
     --color-neon: #39ff14;
-    --color-obsidian: #0c0f0e;
+    --color-obsidian: #050b09;
     --color-silver: #e2e8f0;
     --color-desk-navy: #0b1a30;
     --color-desk-canvas: #f4f6f9;
@@ -37,13 +37,12 @@
 }
 
 .hero-collage {
-    transform: translate(-50%, -50%) perspective(2600px) rotateX(32deg) rotateZ(-28deg);
-    transform-style: preserve-3d;
-    opacity: 0.85;
+    transform: translate(-50%, -50%) rotate(-22deg) scale(1.25);
 }
 
 .hero-lane {
-    animation: hero-lane-up 30s linear infinite;
+    zoom: 0.62;
+    animation: hero-lane-up 24s linear infinite;
     will-change: transform;
 }
 
