@@ -32,6 +32,20 @@ class LandingPageTest extends TestCase
         $response->assertSee(route('rates.currencies'), false);
     }
 
+    public function test_currencies_show_flags_in_the_strip_table_and_converter(): void
+    {
+        Http::fake(['api.coinbase.com/*' => Http::response([], 503)]);
+
+        $response = $this->get(route('home'));
+
+        $response->assertOk();
+        $response->assertSee('13 currencies', false);
+        $response->assertSee(['aria-label="EUR flag"', 'aria-label="NGN flag"', 'aria-label="JPY flag"'], false);
+        $response->assertSee('data-fx-pick="EUR:USD"', false);
+        $response->assertSee('data-fx-picker-option="GBP"', false);
+        $response->assertSee('<option value="EUR" selected>EUR — Euro</option>', false);
+    }
+
     public function test_home_no_longer_reads_like_a_crypto_site(): void
     {
         Http::fake(['api.coinbase.com/*' => Http::response([], 503)]);

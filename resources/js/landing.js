@@ -10,9 +10,11 @@ if (board) {
     const toSelect = board.querySelector('[data-fx-to]');
     const result = board.querySelector('[data-fx-result]');
     const rateLine = board.querySelector('[data-fx-rate-line]');
+    const inverseLine = board.querySelector('[data-fx-inverse-line]');
     const statusLabel = board.querySelector('[data-fx-status]');
 
-    const formatChange = (change) => `${change >= 0 ? '+' : '−'}${Math.abs(change).toFixed(2)}%`;
+    const formatChange = (change) => `${change >= 0 ? '▲' : '▼'} ${Math.abs(change).toFixed(2)}%`;
+    const formatRate = (rate) => rate.toLocaleString(undefined, { maximumFractionDigits: rate >= 100 ? 2 : 4 });
 
     /** Units of each currency per one US dollar, derived from the board's pairs. */
     const perDollar = () => {
@@ -50,7 +52,11 @@ if (board) {
         result.textContent = formatter.format(amount * rate);
 
         if (rateLine) {
-            rateLine.textContent = `1 ${from} = ${rate.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${to}`;
+            rateLine.textContent = `1 ${from} = ${formatRate(rate)} ${to}`;
+        }
+
+        if (inverseLine) {
+            inverseLine.textContent = `1 ${to} = ${formatRate(1 / rate)} ${from}`;
         }
     };
 
@@ -78,8 +84,10 @@ if (board) {
 
             document.querySelectorAll(`[data-fx-change="${pair.pair}"]`).forEach((element) => {
                 element.textContent = formatChange(pair.change);
-                element.classList.toggle('text-mint', pair.positive);
-                element.classList.toggle('text-rose-400', !pair.positive);
+                element.classList.toggle('bg-[#10B981]/12', pair.positive);
+                element.classList.toggle('text-[#34D399]', pair.positive);
+                element.classList.toggle('bg-rose-500/12', !pair.positive);
+                element.classList.toggle('text-rose-300', !pair.positive);
             });
 
             document.querySelectorAll(`[data-fx-tile-change="${pair.pair}"]`).forEach((element) => {
@@ -113,15 +121,107 @@ if (board) {
         }
     };
 
+    /** Mirror a hidden <select> onto its flag picker button and listbox. */
+    const syncPicker = (select) => {
+        const picker = select?.closest('[data-fx-picker]');
+
+        if (!picker) {
+            return;
+        }
+
+        const code = select.value;
+        const option = picker.querySelector(`[data-fx-picker-option="${code}"]`);
+        const flag = option?.querySelector('[data-fx-option-flag]');
+
+        picker.querySelector('[data-fx-picker-code]').textContent = code;
+
+        if (flag) {
+            picker.querySelector('[data-fx-picker-flag]').innerHTML = flag.innerHTML;
+        }
+
+        picker.querySelectorAll('[data-fx-picker-option]').forEach((choice) => {
+            const selected = choice.dataset.fxPickerOption === code;
+            choice.setAttribute('aria-selected', selected ? 'true' : 'false');
+            choice.classList.toggle('bg-white/[0.06]', selected);
+        });
+    };
+
+    const closePickers = (except = null) => {
+        board.querySelectorAll('[data-fx-picker]').forEach((picker) => {
+            if (picker === except) {
+                return;
+            }
+
+            picker.querySelector('[data-fx-picker-menu]')?.classList.add('hidden');
+            picker.querySelector('[data-fx-picker-toggle]')?.setAttribute('aria-expanded', 'false');
+        });
+    };
+
+    const choose = (select, code) => {
+        if (!select || select.value === code) {
+            return;
+        }
+
+        select.value = code;
+        syncPicker(select);
+        convert();
+    };
+
+    board.querySelectorAll('[data-fx-picker]').forEach((picker) => {
+        const select = picker.querySelector('select');
+        const toggle = picker.querySelector('[data-fx-picker-toggle]');
+        const menu = picker.querySelector('[data-fx-picker-menu]');
+
+        toggle?.addEventListener('click', () => {
+            const opening = menu.classList.contains('hidden');
+            closePickers(picker);
+            menu.classList.toggle('hidden', !opening);
+            toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        });
+
+        picker.querySelectorAll('[data-fx-picker-option]').forEach((choice) => {
+            choice.addEventListener('click', () => {
+                choose(select, choice.dataset.fxPickerOption);
+                closePickers();
+            });
+        });
+
+        select?.addEventListener('change', () => {
+            syncPicker(select);
+            convert();
+        });
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest('[data-fx-picker]')) {
+            closePickers();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closePickers();
+        }
+    });
+
+    board.querySelectorAll('[data-fx-pick]').forEach((row) => {
+        row.addEventListener('click', () => {
+            const [base, quote] = row.dataset.fxPick.split(':');
+            choose(fromSelect, base);
+            choose(toSelect, quote);
+            board.querySelector('[data-fx-converter]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+    });
+
     amountInput?.addEventListener('input', convert);
-    fromSelect?.addEventListener('change', convert);
-    toSelect?.addEventListener('change', convert);
     board.querySelector('[data-fx-swap]')?.addEventListener('click', () => {
         if (!fromSelect || !toSelect) {
             return;
         }
 
         [fromSelect.value, toSelect.value] = [toSelect.value, fromSelect.value];
+        syncPicker(fromSelect);
+        syncPicker(toSelect);
         convert();
     });
 
