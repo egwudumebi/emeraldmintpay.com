@@ -19,6 +19,8 @@
         $needsTransferPin = ! filled(auth()->user()?->getRawOriginal('transfer_pin'));
     @endphp
 
+    @include('partials.desk.onboarding', ['identityStatus' => $identityStatus ?? null, 'hasPin' => ! $needsTransferPin, 'funded' => $rawTotal > 0])
+
     @if ($needsTransferPin)
         <section class="mb-6 rounded-3xl border border-desk-teal/35 bg-gradient-to-r from-emerald-50/90 via-white to-emerald-50/50 p-5 shadow-xs sm:p-6" data-dismissible aria-labelledby="setup-pin-heading">
             <div class="flex flex-wrap items-start justify-between gap-3">

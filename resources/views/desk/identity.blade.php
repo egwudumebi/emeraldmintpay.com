@@ -9,7 +9,7 @@
     $isQuestioned = $check?->status === \App\IdentityStatus::NeedsInformation;
     $hasLiveness = (bool) old('liveness_verified', $check?->liveness_verified ?? false);
     $livenessRef = old('liveness_reference', $check?->liveness_reference ?? '');
-    $selectedDocType = old('document_type', $check?->document_type ?? ($organization ? 'certificate_of_incorporation' : 'passport'));
+    $selectedDocType = old('document_type', $check?->document_type ?? 'passport');
 @endphp
 
 <x-desk-page title="Verification" :lede="$organization
@@ -157,7 +157,12 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('desk.identity.update') }}" class="mx-auto max-w-4xl space-y-6" data-identity-wizard data-editable="{{ $editable ? 'true' : 'false' }}" data-initial-step="{{ $errors->hasAny(['document_type', 'document_number', 'issuing_country']) ? 2 : ($errors->hasAny(['liveness_verified', 'liveness_reference']) ? 3 : 1) }}">
+    <form method="POST" action="{{ route('desk.identity.update') }}" enctype="multipart/form-data" class="mx-auto max-w-4xl space-y-6" data-identity-wizard data-editable="{{ $editable ? 'true' : 'false' }}" data-has-document="{{ filled($check?->document_path) ? 'true' : 'false' }}" data-initial-step="{{ $errors->hasAny(['legal_name', 'country', 'date_of_birth', 'nationality', 'occupation', 'address_line', 'city', 'registration_number', 'owners']) ? 1 : ($errors->hasAny(['document_type', 'document_number', 'issuing_country', 'document_expires_at', 'document_file']) ? 2 : ($errors->hasAny(['liveness_verified', 'liveness_reference']) ? 3 : 1)) }}">
+        <datalist id="identity-countries">
+            @foreach ($countries as $countryName)
+                <option value="{{ $countryName }}"></option>
+            @endforeach
+        </datalist>
         @csrf
 
         {{-- Step 1: Legal Profile & Address --}}
@@ -166,8 +171,8 @@
                     <div class="flex items-center gap-3">
                         <span class="flex size-9 items-center justify-center rounded-xl bg-desk-navy text-xs font-extrabold text-emerald-300">01</span>
                         <div>
-                            <h3 class="text-base font-bold text-slate-900">{{ $organization ? 'Corporate Entity & Beneficial Owners' : 'Personal Legal Identity & Residence' }}</h3>
-                            <p class="text-xs text-slate-500">Must match your government-issued identification or corporate registry extract.</p>
+                            <h3 class="text-base font-bold text-slate-900">{{ $organization ? 'Business and representative details' : 'Personal details and home address' }}</h3>
+                            <p class="text-xs text-slate-500">Enter your details exactly as they appear on your ID.</p>
                         </div>
                     </div>
                     <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Step 1 of 3</span>
@@ -186,72 +191,135 @@
                     </label>
 
                     <label class="block text-xs font-semibold text-slate-700">
-                        Country
+                        {{ $organization ? 'Country of registration' : 'Country of residence' }}
                         <input
                             name="country"
+                            list="identity-countries"
+                            autocomplete="country-name"
                             value="{{ old('country', $check?->country ?? '') }}"
-                            placeholder="United States, Portugal, Ireland..."
+                            placeholder="Start typing a country"
                             @disabled(! $editable)
                             class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('country') ? 'border-red-400' : 'border-slate-200/90' }}"
                         >
                     </label>
 
-                    @unless ($organization)
-                        <label class="block text-xs font-semibold text-slate-700">
-                            Date of birth
-                            <input
-                                type="date"
-                                name="date_of_birth"
-                                value="{{ old('date_of_birth', $check?->date_of_birth?->toDateString()) }}"
-                                @disabled(! $editable)
-                                class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('date_of_birth') ? 'border-red-400' : 'border-slate-200/90' }}"
-                            >
-                        </label>
-                    @else
-                        <label class="block text-xs font-semibold text-slate-700">
-                            Registration number
-                            <input
-                                name="registration_number"
-                                value="{{ old('registration_number', $check?->registration_number ?? '') }}"
-                                placeholder="e.g. IE-44021 or DE-8839201"
-                                @disabled(! $editable)
-                                class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('registration_number') ? 'border-red-400' : 'border-slate-200/90' }}"
-                            >
-                        </label>
-                    @endunless
+                    @if ($organization)
+                    <label class="block text-xs font-semibold text-slate-700">
+                        EIN / registration number
+                        <input
+                            type="text"
+                            name="registration_number"
+                            value="{{ old('registration_number', $check?->registration_number ?? '') }}"
+                            placeholder="12-3456789"
+                            @disabled(! $editable)
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('registration_number') ? 'border-red-400' : 'border-slate-200/90' }}"
+                        >
+                    </label>
+
+                        <p class="pt-2 text-xs font-bold tracking-[0.1em] text-slate-600 uppercase sm:col-span-2">About you, the account representative</p>
+                    @endif
+
+                    <label class="block text-xs font-semibold text-slate-700">
+                        Date of birth
+                        <input
+                            type="date"
+                            name="date_of_birth"
+                            value="{{ old('date_of_birth', $check?->date_of_birth?->toDateString()) }}"
+                            max="{{ now()->subYears(18)->toDateString() }}" autocomplete="bday"
+                            @disabled(! $editable)
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('date_of_birth') ? 'border-red-400' : 'border-slate-200/90' }}"
+                        >
+                    </label>
+
+                    <label class="block text-xs font-semibold text-slate-700">
+                        Nationality
+                        <input
+                            type="text"
+                            name="nationality"
+                            value="{{ old('nationality', $check?->nationality ?? '') }}"
+                            placeholder="e.g. Nigerian"
+                            @disabled(! $editable)
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('nationality') ? 'border-red-400' : 'border-slate-200/90' }}"
+                        >
+                    </label>
+
+                    <label class="block text-xs font-semibold text-slate-700">
+                        Occupation
+                        <input
+                            type="text"
+                            name="occupation"
+                            value="{{ old('occupation', $check?->occupation ?? '') }}"
+                            placeholder="e.g. Software engineer"
+                            autocomplete="organization-title"
+                            @disabled(! $editable)
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('occupation') ? 'border-red-400' : 'border-slate-200/90' }}"
+                        >
+                    </label>
+
+
+                    <p class="pt-2 text-xs font-bold tracking-[0.1em] text-slate-600 uppercase sm:col-span-2">{{ $organization ? 'Registered business address' : 'Home address' }}</p>
 
                     <label class="block text-xs font-semibold text-slate-700 sm:col-span-2">
-                        Street address <span class="font-normal text-slate-400">(Residential or registered office)</span>
+                        Street address
                         <input
+                            type="text"
                             name="address_line"
                             value="{{ old('address_line', $check?->address_line ?? '') }}"
-                            placeholder="240 Greenwich Street, Suite 14B"
+                            placeholder="240 Greenwich Street"
+                            autocomplete="address-line1"
                             @disabled(! $editable)
-                            class="mt-1.5 h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60"
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('address_line') ? 'border-red-400' : 'border-slate-200/90' }}"
+                        >
+                    </label>
+
+                    <label class="block text-xs font-semibold text-slate-700 sm:col-span-2">
+                        Apartment, suite, etc. <span class="font-normal text-slate-400">(optional)</span>
+                        <input
+                            type="text"
+                            name="address_line_2"
+                            value="{{ old('address_line_2', $check?->address_line_2 ?? '') }}"
+                            autocomplete="address-line2"
+                            @disabled(! $editable)
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('address_line_2') ? 'border-red-400' : 'border-slate-200/90' }}"
                         >
                     </label>
 
                     <label class="block text-xs font-semibold text-slate-700">
-                        City / Municipality
+                        City
                         <input
+                            type="text"
                             name="city"
                             value="{{ old('city', $check?->city ?? '') }}"
-                            placeholder="New York / Lisbon / Dublin"
+                            autocomplete="address-level2"
                             @disabled(! $editable)
-                            class="mt-1.5 h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60"
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('city') ? 'border-red-400' : 'border-slate-200/90' }}"
                         >
                     </label>
 
                     <label class="block text-xs font-semibold text-slate-700">
-                        Postal / ZIP code
+                        State / region <span class="font-normal text-slate-400">(optional)</span>
                         <input
-                            name="postal_code"
-                            value="{{ old('postal_code', $check?->postal_code ?? '') }}"
-                            placeholder="10007"
+                            type="text"
+                            name="state"
+                            value="{{ old('state', $check?->state ?? '') }}"
+                            autocomplete="address-level1"
                             @disabled(! $editable)
-                            class="mt-1.5 h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60"
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('state') ? 'border-red-400' : 'border-slate-200/90' }}"
                         >
                     </label>
+
+                    <label class="block text-xs font-semibold text-slate-700">
+                        Postal / ZIP code <span class="font-normal text-slate-400">(optional)</span>
+                        <input
+                            type="text"
+                            name="postal_code"
+                            value="{{ old('postal_code', $check?->postal_code ?? '') }}"
+                            autocomplete="postal-code"
+                            @disabled(! $editable)
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('postal_code') ? 'border-red-400' : 'border-slate-200/90' }}"
+                        >
+                    </label>
+
                 </div>
 
                 @if ($organization)
@@ -287,7 +355,7 @@
                             data-verify-next="2"
                             class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-desk-teal px-6 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-600"
                         >
-                            <span>Continue to ID Credentials</span>
+                            <span>Continue to ID document</span>
                             @include('partials.desk.icon', ['name' => 'arrow-right', 'class' => 'size-4'])
                         </button>
                     </div>
@@ -300,14 +368,14 @@
                     <div class="flex items-center gap-3">
                         <span class="flex size-9 items-center justify-center rounded-xl bg-desk-navy text-xs font-extrabold text-emerald-300">02</span>
                         <div>
-                            <h3 class="text-base font-bold text-slate-900">{{ $organization ? 'Corporate Charter & Representative ID' : 'Government Identification Document' }}</h3>
-                            <p class="text-xs text-slate-500">Provide primary document metadata and attach clear front/back inspection frames.</p>
+                            <h3 class="text-base font-bold text-slate-900">{{ $organization ? 'Representative ID document' : 'Government ID document' }}</h3>
+                            <p class="text-xs text-slate-500">A valid passport, national ID card or driver's licence.</p>
                         </div>
                     </div>
                     <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Step 2 of 3</span>
                 </div>
 
-                <div class="mt-5 grid gap-4 sm:grid-cols-3">
+                <div class="mt-5 grid gap-4 sm:grid-cols-2">
                     <label class="block text-xs font-semibold text-slate-700">
                         Document type
                         <select
@@ -315,64 +383,74 @@
                             @disabled(! $editable)
                             class="mt-1.5 h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 outline-none"
                         >
-                            <option value="passport" @selected($selectedDocType === 'passport')>International Passport · ICAO MRZ</option>
-                            <option value="national_id" @selected($selectedDocType === 'national_id')>National Identity Card · Biometric</option>
-                            <option value="drivers_license" @selected($selectedDocType === 'drivers_license')>Driver's License · Photocard</option>
-                            <option value="certificate_of_incorporation" @selected($selectedDocType === 'certificate_of_incorporation')>Certificate of Incorporation · Registry</option>
+                            @foreach ($documentTypes as $value => $typeLabel)
+                                <option value="{{ $value }}" @selected($selectedDocType === $value)>{{ $typeLabel }}</option>
+                            @endforeach
                         </select>
                     </label>
 
                     <label class="block text-xs font-semibold text-slate-700">
-                        Document / serial number
+                        Document number
                         <input
+                            type="text"
                             name="document_number"
                             value="{{ old('document_number', $check?->document_number ?? '') }}"
                             placeholder="P94820144"
+                            autocomplete="off"
                             @disabled(! $editable)
-                            class="mt-1.5 h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 font-mono text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60"
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 font-mono text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('document_number') ? 'border-red-400' : 'border-slate-200/90' }}"
                         >
                     </label>
 
                     <label class="block text-xs font-semibold text-slate-700">
-                        Issuing country / authority
+                        Issuing country
                         <input
+                            type="text"
                             name="issuing_country"
+                            list="identity-countries"
                             value="{{ old('issuing_country', $check?->issuing_country ?? '') }}"
-                            placeholder="United States / Portugal"
+                            placeholder="Start typing a country"
                             @disabled(! $editable)
-                            class="mt-1.5 h-11 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60"
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('issuing_country') ? 'border-red-400' : 'border-slate-200/90' }}"
                         >
                     </label>
+
+                    <label class="block text-xs font-semibold text-slate-700">
+                        Expiry date
+                        <input
+                            type="date"
+                            name="document_expires_at"
+                            value="{{ old('document_expires_at', $check?->document_expires_at?->toDateString()) }}"
+                            min="{{ now()->addDay()->toDateString() }}"
+                            @disabled(! $editable)
+                            class="mt-1.5 h-11 w-full rounded-xl border bg-slate-50/70 px-3.5 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 disabled:opacity-60 {{ $errors->has('document_expires_at') ? 'border-red-400' : 'border-slate-200/90' }}"
+                        >
+                    </label>
+
                 </div>
 
-                <div class="mt-5 grid gap-3 sm:grid-cols-2">
-                    <label class="group relative flex cursor-pointer items-center gap-3.5 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-4 transition hover:border-desk-teal hover:bg-emerald-50/30">
-                        <input type="file" accept="image/*,.pdf" class="sr-only" data-doc-upload="front" @disabled(! $editable)>
-                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-desk-navy shadow-2xs ring-1 ring-slate-200/80 group-hover:text-desk-teal">
-                            @include('partials.desk.icon', ['name' => 'cards', 'class' => 'size-5'])
+                <div class="mt-5">
+                    <label @class([
+                        'group relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed bg-slate-50/60 px-4 py-8 text-center transition hover:border-desk-teal hover:bg-emerald-50/30',
+                        'border-red-400' => $errors->has('document_file'),
+                        'border-slate-300' => ! $errors->has('document_file'),
+                    ])>
+                        <input type="file" name="document_file" accept=".jpg,.jpeg,.png,.pdf" class="sr-only" data-doc-upload="front" @disabled(! $editable)>
+                        <span class="flex size-12 items-center justify-center rounded-2xl bg-white text-desk-navy shadow-2xs ring-1 ring-slate-200/80 group-hover:text-desk-teal">
+                            @include('partials.desk.icon', ['name' => 'upload', 'class' => 'size-5'])
                         </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-xs font-bold text-slate-900">Primary Document Front / Bio Page</p>
-                            <p data-doc-upload-label="front" class="mt-0.5 truncate text-[11px] text-slate-500">
-                                {{ $check?->document_number ? 'Encrypted MRZ & optical frame recorded' : 'Click to attach high-res scan (PNG, JPG, PDF)' }}
-                            </p>
-                        </div>
-                        <span class="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200">Select</span>
-                    </label>
-
-                    <label class="group relative flex cursor-pointer items-center gap-3.5 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-4 transition hover:border-desk-teal hover:bg-emerald-50/30">
-                        <input type="file" accept="image/*,.pdf" class="sr-only" data-doc-upload="back" @disabled(! $editable)>
-                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-desk-navy shadow-2xs ring-1 ring-slate-200/80 group-hover:text-desk-teal">
-                            @include('partials.desk.icon', ['name' => 'statement', 'class' => 'size-5'])
+                        <span class="text-sm font-bold text-slate-900">{{ filled($check?->document_path) ? 'Replace your ID photo or scan' : 'Upload a photo or scan of your ID' }}</span>
+                        <span data-doc-upload-label="front" class="text-xs text-slate-500">
+                            {{ filled($check?->document_path) ? 'We already have a copy on file. Upload a new one only if it has changed.' : 'JPG, PNG or PDF, up to 8 MB. For a passport, use the photo page.' }}
                         </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-xs font-bold text-slate-900">{{ $organization ? 'Registry Extract / Proof of Address' : 'Document Reverse / Proof of Address' }}</p>
-                            <p data-doc-upload-label="back" class="mt-0.5 truncate text-[11px] text-slate-500">
-                                {{ $check?->address_line ? 'Supporting residence proof indexed' : 'Optional reverse side or utility statement' }}
-                            </p>
-                        </div>
-                        <span class="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200">Select</span>
                     </label>
+                    @error('document_file')
+                        <p class="mt-2 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                    @enderror
+                    <p class="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500">
+                        @include('partials.desk.icon', ['name' => 'lock', 'class' => 'size-3.5'])
+                        Your document is encrypted and only seen by our verification team.
+                    </p>
                 </div>
 
                 @if ($editable)

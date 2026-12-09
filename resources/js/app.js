@@ -954,7 +954,7 @@ document.querySelectorAll('[data-doc-upload]').forEach((input) => {
         const file = input.files?.[0];
 
         if (label instanceof HTMLElement && file) {
-            label.textContent = `Attached: ${file.name}`;
+            label.textContent = `Selected: ${file.name}`;
             label.classList.add('text-desk-teal', 'font-semibold');
         }
     });
@@ -1070,8 +1070,12 @@ document.querySelectorAll('[data-identity-wizard]').forEach((wizard) => {
                 setStepError(1, 'Please enter your corporate registration number.');
                 return false;
             }
-            if (! val('address_line') || ! val('city') || ! val('postal_code')) {
-                setStepError(1, 'Please complete your street address, city, and postal code.');
+            if (! val('nationality') || ! val('occupation')) {
+                setStepError(1, 'Please enter your nationality and occupation.');
+                return false;
+            }
+            if (! val('address_line') || ! val('city')) {
+                setStepError(1, 'Please enter your street address and city.');
                 return false;
             }
             const ownerName = wizard.querySelector('[name="owners[0][name]"]');
@@ -1089,7 +1093,16 @@ document.querySelectorAll('[data-identity-wizard]').forEach((wizard) => {
                 return false;
             }
             if (! val('issuing_country')) {
-                setStepError(2, 'Please enter the issuing country or authority.');
+                setStepError(2, 'Please choose the country that issued the document.');
+                return false;
+            }
+            if (! val('document_expires_at')) {
+                setStepError(2, 'Please enter the document expiry date.');
+                return false;
+            }
+            const upload = wizard.querySelector('[name="document_file"]');
+            if (wizard.dataset.hasDocument !== 'true' && upload instanceof HTMLInputElement && ! upload.files?.length) {
+                setStepError(2, 'Please upload a photo or scan of your ID.');
                 return false;
             }
             return true;

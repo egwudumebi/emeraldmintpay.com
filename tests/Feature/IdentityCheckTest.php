@@ -18,18 +18,18 @@ class IdentityCheckTest extends TestCase
         $customer = $this->register('ada@emeraldmint.test', 'personal');
         $staff = User::factory()->staff()->create(['name' => 'Mina Operations']);
 
-        $missing = $this->actingAs($customer)->from(route('desk.identity'))->post(route('desk.identity.update'), [
+        $missing = $this->actingAs($customer)->from(route('desk.identity'))->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Ada Treasury',
             'country' => 'Portugal',
-        ]);
+            'date_of_birth' => '',
+        ]));
         $missing->assertRedirect(route('desk.identity'));
         $missing->assertSessionHasErrors(['date_of_birth' => 'Enter the date of birth.']);
 
-        $this->actingAs($customer)->post(route('desk.identity.update'), [
+        $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Ada Treasury',
             'country' => 'Portugal',
-            'date_of_birth' => '1990-04-02',
-        ])->assertRedirect(route('desk.identity'));
+        ]))->assertRedirect(route('desk.identity'));
 
         $operations = $this->actingAs($staff)->get(route('operations'));
         $operations->assertOk();
@@ -74,25 +74,25 @@ class IdentityCheckTest extends TestCase
         $customer = $this->register('treasury@emeraldmint.test', 'business');
         $staff = User::factory()->staff()->create();
 
-        $missing = $this->actingAs($customer)->from(route('desk.identity'))->post(route('desk.identity.update'), [
+        $missing = $this->actingAs($customer)->from(route('desk.identity'))->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Emerald Treasury Ltd',
             'country' => 'Ireland',
             'registration_number' => 'IE-44021',
             'owners' => [
                 ['name' => '', 'role' => ''],
             ],
-        ]);
+        ]));
         $missing->assertRedirect(route('desk.identity'));
         $missing->assertSessionHasErrors(['owners' => 'Name at least one owner.']);
 
-        $this->actingAs($customer)->post(route('desk.identity.update'), [
+        $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Emerald Treasury Ltd',
             'country' => 'Ireland',
             'registration_number' => 'IE-44021',
             'owners' => [
                 ['name' => 'Ada Owner', 'role' => 'Director'],
             ],
-        ])->assertRedirect(route('desk.identity'));
+        ]))->assertRedirect(route('desk.identity'));
 
         $operations = $this->actingAs($staff)->get(route('operations'));
         $operations->assertOk();
@@ -116,11 +116,10 @@ class IdentityCheckTest extends TestCase
         $page->assertSee('Use the name on your passport.');
         $page->assertSee('Submit for review');
 
-        $this->actingAs($customer)->post(route('desk.identity.update'), [
+        $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Ada Passport',
             'country' => 'Portugal',
-            'date_of_birth' => '1990-04-02',
-        ])->assertRedirect(route('desk.identity'));
+        ]))->assertRedirect(route('desk.identity'));
 
         $this->assertSame(IdentityStatus::Submitted, $check->fresh()?->status);
         $this->assertSame('Ada Passport', $check->fresh()?->legal_name);
@@ -178,19 +177,14 @@ class IdentityCheckTest extends TestCase
     {
         $customer = $this->register('biometric@emeraldmint.test', 'personal');
 
-        $this->actingAs($customer)->post(route('desk.identity.update'), [
+        $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Elena Vance',
-            'country' => 'United States',
             'date_of_birth' => '1992-08-14',
-            'address_line' => '240 Greenwich Street',
-            'city' => 'New York',
-            'postal_code' => '10007',
-            'document_type' => 'passport',
             'document_number' => 'P94820144',
             'issuing_country' => 'United States',
             'liveness_verified' => '1',
             'liveness_reference' => 'BIO-884192AX',
-        ])->assertRedirect(route('desk.identity'));
+        ]))->assertRedirect(route('desk.identity'));
 
         $check = $customer->identityCheck()->firstOrFail();
         $this->assertSame('passport', $check->document_type);
@@ -213,17 +207,16 @@ class IdentityCheckTest extends TestCase
         $user = User::query()->where('email', $email)->first();
         $this->assertInstanceOf(User::class, $user);
         $user->markEmailAsVerified();
-        $user->acceptCurrentTerms();
+        $user->identityCheck()->firstOrFail()->update(['status' => IdentityStatus::NeedsInformation]);
 
         return $user;
     }
 
     private function submitPersonal(User $customer): void
     {
-        $this->actingAs($customer)->post(route('desk.identity.update'), [
+        $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Ada Treasury',
             'country' => 'Portugal',
-            'date_of_birth' => '1990-04-02',
-        ])->assertRedirect(route('desk.identity'));
+        ]))->assertRedirect(route('desk.identity'));
     }
 }

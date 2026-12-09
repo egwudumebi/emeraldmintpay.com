@@ -33,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'pin',
             'pin_confirmation',
             'transaction_pin',
+            'tax_id',
         ]);
         $exceptions->render(function (InvalidSignatureException $exception, Request $request) {
             if ($request->routeIs('verification.verify') && ! $request->expectsJson()) {

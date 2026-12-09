@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\EmploymentStatus;
 use App\IdentityStatus;
+use App\MonthlyActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -10,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Hidden(['document_path'])]
+#[Hidden(['document_path', 'tax_id'])]
 #[Fillable([
     'user_id',
     'reviewer_id',
@@ -29,6 +31,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'state',
     'postal_code',
     'occupation',
+    'employment_status',
+    'source_of_funds',
+    'expected_monthly_activity',
+    'tax_id_type',
+    'tax_id',
+    'tax_certified_at',
+    'esign_consented_at',
     'date_of_birth',
     'registration_number',
     'business_structure',
@@ -51,10 +60,30 @@ class IdentityCheck extends Model
             'date_of_birth' => 'date',
             'document_expires_at' => 'date',
             'owners' => 'array',
+            'employment_status' => EmploymentStatus::class,
+            'source_of_funds' => 'array',
+            'expected_monthly_activity' => MonthlyActivity::class,
+            'tax_id' => 'encrypted',
+            'tax_certified_at' => 'datetime',
+            'esign_consented_at' => 'datetime',
             'liveness_verified' => 'boolean',
             'liveness_verified_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The tax ID with all but the last four digits hidden, for staff screens.
+     */
+    public function maskedTaxId(): ?string
+    {
+        if (blank($this->tax_id)) {
+            return null;
+        }
+
+        $tail = substr((string) preg_replace('/[^A-Za-z0-9]/', '', (string) $this->tax_id), -4);
+
+        return $this->tax_id_type === 'foreign' ? '••••'.$tail : '•••-••-'.$tail;
     }
 
     /**

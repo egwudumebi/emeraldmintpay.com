@@ -175,21 +175,26 @@ class DeskAccountPagesTest extends TestCase
         $response->assertSee('Audit');
     }
 
-    public function test_account_creation_accepts_a_four_digit_transaction_pin(): void
+    public function test_the_application_leaves_the_transaction_pin_for_the_dashboard_checklist(): void
     {
         $this->post(route('register.store'), $this->registrationDetails([
             'email' => 'pinholder@emeraldmint.test',
-            'password' => 'preview-pass',
-            'password_confirmation' => 'preview-pass',
-            'entity' => 'personal',
             'transaction_pin' => '4826',
         ]))->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', 'pinholder@emeraldmint.test')->firstOrFail();
-        $storedTransferPin = DB::table('users')->where('id', $user->id)->value('transfer_pin');
+        $this->assertNull(DB::table('users')->where('id', $user->id)->value('transfer_pin'));
 
-        $this->assertIsString($storedTransferPin);
-        $this->assertTrue(password_verify('4826', $storedTransferPin));
+        $user->markEmailAsVerified();
+        $user->acceptCurrentTerms();
+
+        $desk = $this->actingAs($user)->get(route('desk'));
+        $desk->assertOk();
+        $desk->assertSee('Finish setting up your account');
+        $desk->assertSee('Identity review');
+        $desk->assertSee('In review');
+        $desk->assertSee('Set your transaction PIN');
+        $desk->assertSee(route('desk.identity'), false);
     }
 
     private function openBook(string $email = 'ada@emeraldmint.test'): User

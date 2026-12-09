@@ -125,7 +125,7 @@ class BookAlerts
     {
         $customer->notify(new BookAlert(
             'Identity check',
-            'Your identity check is waiting for staff. No identity document was collected.',
+            'Your identity details are with our team for review. We will let you know if we need anything else.',
         ));
 
         User::query()

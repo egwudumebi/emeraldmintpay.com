@@ -170,6 +170,10 @@ class TermsAcceptanceTest extends TestCase
         }
     }
 
+    /**
+     * An account opened before the current agreements: the application accepts
+     * them, so the acceptance is cleared to stand for an older version's holder.
+     */
     private function openAccount(): User
     {
         $this->post(route('register.store'), $this->registrationDetails([
@@ -181,6 +185,8 @@ class TermsAcceptanceTest extends TestCase
 
         $user = User::query()->where('email', 'ada.terms@emeraldmint.test')->first();
         $this->assertInstanceOf(User::class, $user);
+        $this->assertTrue($user->hasAcceptedCurrentTerms());
+        $user->termsAcceptances()->delete();
         $user->markEmailAsVerified();
 
         return $user;

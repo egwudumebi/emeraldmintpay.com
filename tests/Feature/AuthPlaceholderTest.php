@@ -30,37 +30,38 @@ class AuthPlaceholderTest extends TestCase
         $response->assertSee('images/auth-panel.jpg', false);
     }
 
-    public function test_register_form_renders_the_account_opening_fields(): void
+    public function test_the_application_is_a_step_by_step_form_without_an_id_upload_or_pin(): void
     {
         $response = $this->get(route('register'));
 
         $response->assertOk();
         $response->assertSee([
-            'Open an account',
-            'First name',
-            'Last name',
-            'Date of birth',
-            'Nationality',
-            'Phone number',
-            'Street address',
-            'Country of residence',
-            'Document number',
-            'Expiry date',
-            'Photo or scan of the document',
-            'Email',
-            'Password',
-            'Confirm password',
+            'Are you already an Emerald Mint customer?',
+            'Yes, log in',
             'Account type',
             'Personal',
             'Business',
             'Legal business name',
-            'EIN',
-            'Issuing country',
+            'your legal name?',
+            'How can we reach you?',
+            'Where do you live?',
+            'P.O. boxes can',
+            'Country of residence',
             "Côte d'Ivoire",
+            'Social Security number or ITIN',
+            'Employment status',
+            'Where will your money come from?',
+            'W-9 certification',
+            'Terms of Service',
+            'Create your login',
+            'Submit application',
         ]);
+        $response->assertSee('data-register-wizard', false);
         $response->assertSee('data-country-select', false);
         $response->assertDontSee('Corporate treasury');
-        $response->assertSee('enctype="multipart/form-data"', false);
+        $response->assertDontSee('name="document_file"', false);
+        $response->assertDontSee('name="transaction_pin"', false);
+        $response->assertDontSee('enctype="multipart/form-data"', false);
     }
 
     public function test_login_rejects_an_empty_submission(): void

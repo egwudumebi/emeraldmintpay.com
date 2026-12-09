@@ -438,6 +438,18 @@
                                     @if (filled($check->nationality))
                                         <p class="text-slate-600">Nationality: <strong class="text-slate-900">{{ $check->nationality }}</strong>@if ($check->occupation) · Occupation: <strong class="text-slate-900">{{ $check->occupation }}</strong>@endif</p>
                                     @endif
+                                    @if ($check->employment_status)
+                                        <p class="text-slate-600">Employment: <strong class="text-slate-900">{{ $check->employment_status->label() }}</strong>@if ($check->expected_monthly_activity) · Expected monthly activity: <strong class="text-slate-900">{{ $check->expected_monthly_activity->label() }}</strong>@endif</p>
+                                    @endif
+                                    @if (! empty($check->source_of_funds))
+                                        <p class="text-slate-600">Source of funds: <strong class="text-slate-900">{{ collect($check->source_of_funds)->map(fn (string $source): string => \App\SourceOfFunds::tryFrom($source)?->label() ?? $source)->implode(', ') }}</strong></p>
+                                    @endif
+                                    @if ($check->maskedTaxId())
+                                        <p class="text-slate-600">{{ strtoupper((string) $check->tax_id_type) === 'FOREIGN' ? 'Foreign tax ID' : strtoupper((string) $check->tax_id_type) }}: <span class="font-mono text-slate-900">{{ $check->maskedTaxId() }}</span>@if ($check->tax_certified_at) <span class="text-slate-500">· W-9 certified {{ $check->tax_certified_at->format('M j, Y') }}</span>@endif</p>
+                                    @endif
+                                    @if (blank($check->document_path))
+                                        <p class="text-slate-600">ID document: <span class="text-slate-500">Not requested. Use "Question" to ask for one if the details cannot be confirmed.</span></p>
+                                    @endif
                                     @if (filled($check->address_line))
                                         <p class="text-slate-600">Address: <span class="text-slate-800">{{ implode(', ', array_filter([$check->address_line, $check->address_line_2, $check->city, $check->state, $check->postal_code, $check->country])) }}</span></p>
                                     @endif
