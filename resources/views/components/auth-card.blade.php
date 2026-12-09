@@ -1,6 +1,6 @@
 @props(['title', 'subtitle', 'wide' => false])
 
-<div class="relative min-h-screen bg-black text-white">
+<div class="relative min-h-screen bg-black text-white" data-select-theme="dark">
     @include('partials.landing.nav', ['navSolid' => true])
 
     <div class="relative min-h-[calc(100vh-4.5rem)]">

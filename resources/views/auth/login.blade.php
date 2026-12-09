@@ -5,7 +5,7 @@
 @section('content')
     <x-auth-card
         title="Sign in"
-        subtitle="Private client access for dollar accounts, yield, and the conversion desk."
+        subtitle="Sign in to manage your accounts, transfers and cards."
     >
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-5" novalidate>
             @csrf
@@ -38,7 +38,7 @@
         </form>
 
         <p class="mt-6 text-sm text-silver/60">
-            New to the desk?
+            New to Emerald Mint?
             <a href="{{ route('register') }}" class="font-semibold text-mint hover:text-neon">Open an account</a>
         </p>
     </x-auth-card>

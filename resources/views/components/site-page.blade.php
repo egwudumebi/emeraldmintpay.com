@@ -18,7 +18,7 @@
     @vite('resources/js/landing.js')
 @endpush
 
-<div class="min-h-screen bg-[#050B09] text-white">
+<div class="min-h-screen bg-[#050B09] text-white" data-select-theme="dark">
     @include('partials.landing.nav', ['navSolid' => true])
 
     <main class="relative overflow-hidden">

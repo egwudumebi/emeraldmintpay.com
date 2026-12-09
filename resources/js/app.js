@@ -364,13 +364,14 @@ const initCustomSelects = () => {
         select.dataset.customized = 'true';
         const isEmbeddedMove = select.hasAttribute('data-move-from') || select.hasAttribute('data-move-to');
         const hasError = select.classList.contains('border-red-400');
+        const isDark = select.closest('[data-select-theme="dark"]') !== null;
 
         select.classList.add('sr-only', 'pointer-events-none');
         select.tabIndex = -1;
 
         const wrapper = document.createElement('div');
         wrapper.setAttribute('data-custom-select', '');
-        wrapper.className = isEmbeddedMove ? 'relative mt-1.5 w-full' : 'relative mt-1.5 w-full';
+        wrapper.className = isDark ? 'relative mt-2 w-full' : 'relative mt-1.5 w-full';
 
         select.parentNode?.insertBefore(wrapper, select);
         wrapper.appendChild(select);
@@ -381,7 +382,9 @@ const initCustomSelects = () => {
         trigger.setAttribute('aria-haspopup', 'listbox');
         trigger.setAttribute('aria-expanded', 'false');
 
-        if (isEmbeddedMove) {
+        if (isDark) {
+            trigger.className = `flex h-12 w-full items-center justify-between gap-2.5 rounded-2xl border bg-white/5 px-4 text-left text-sm text-white outline-none transition hover:border-white/30 focus:border-mint focus:ring-4 focus:ring-mint/15 ${hasError ? 'border-red-400' : 'border-white/15'}`;
+        } else if (isEmbeddedMove) {
             trigger.className = 'flex w-full items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm font-bold text-slate-900 ring-1 ring-slate-200/90 transition hover:ring-desk-teal/60 focus:ring-2 focus:ring-desk-teal outline-none';
         } else {
             trigger.className = `flex h-11 w-full items-center justify-between gap-2.5 rounded-xl border bg-slate-50/70 px-3.5 text-left text-sm font-semibold text-slate-900 shadow-2xs transition hover:border-slate-300 hover:bg-white focus:border-desk-teal focus:bg-white focus:ring-4 focus:ring-desk-teal/15 outline-none ${hasError ? 'border-red-400' : 'border-slate-200/90'}`;
@@ -400,7 +403,10 @@ const initCustomSelects = () => {
         primarySpan.setAttribute('data-select-primary', '');
         primarySpan.className = 'truncate text-slate-900';
 
-        leftSpan.appendChild(dot);
+        if (! isDark) {
+            leftSpan.appendChild(dot);
+        }
+
         leftSpan.appendChild(primarySpan);
 
         const badgeSpan = document.createElement('span');
@@ -417,7 +423,7 @@ const initCustomSelects = () => {
         chevron.setAttribute('stroke', 'currentColor');
         chevron.setAttribute('stroke-width', '2');
         chevron.setAttribute('aria-hidden', 'true');
-        chevron.setAttribute('class', 'size-4 shrink-0 text-slate-400 transition-transform duration-200');
+        chevron.setAttribute('class', `size-4 shrink-0 transition-transform duration-200 ${isDark ? 'text-silver/55' : 'text-slate-400'}`);
 
         const chevronPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         chevronPath.setAttribute('stroke-linecap', 'round');
@@ -431,7 +437,9 @@ const initCustomSelects = () => {
         const menu = document.createElement('ul');
         menu.setAttribute('data-select-menu', '');
         menu.setAttribute('role', 'listbox');
-        menu.className = 'hidden absolute top-[calc(100%+0.4rem)] right-0 left-0 z-50 max-h-64 overflow-y-auto rounded-2xl border border-slate-200/95 bg-white p-1.5 shadow-[0_18px_45px_-10px_rgba(15,23,42,0.22)] ring-1 ring-slate-900/5';
+        menu.className = isDark
+            ? 'hidden absolute top-[calc(100%+0.45rem)] right-0 left-0 z-50 max-h-64 overflow-y-auto rounded-2xl border border-mint/25 bg-[#07140f] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.6)]'
+            : 'hidden absolute top-[calc(100%+0.4rem)] right-0 left-0 z-50 max-h-64 overflow-y-auto rounded-2xl border border-slate-200/95 bg-white p-1.5 shadow-[0_18px_45px_-10px_rgba(15,23,42,0.22)] ring-1 ring-slate-900/5';
 
         const renderMenu = () => {
             menu.replaceChildren();
@@ -439,6 +447,10 @@ const initCustomSelects = () => {
             const selectedParts = parseOptionParts(selectedOption?.textContent ?? '');
 
             primarySpan.textContent = selectedParts.primary;
+
+            if (isDark) {
+                primarySpan.className = `truncate ${select.value === '' ? 'text-white/40' : 'text-white'}`;
+            }
 
             if (selectedParts.badge) {
                 badgeSpan.textContent = selectedParts.badge;
@@ -449,6 +461,10 @@ const initCustomSelects = () => {
             }
 
             [...select.options].forEach((option) => {
+                if (isDark && option.value === '') {
+                    return;
+                }
+
                 const li = document.createElement('li');
                 const optionBtn = document.createElement('button');
                 optionBtn.type = 'button';
@@ -456,9 +472,13 @@ const initCustomSelects = () => {
                 const isSelected = option.value === select.value;
                 optionBtn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
 
-                optionBtn.className = isSelected
+                const lightOption = isSelected
                     ? 'flex w-full items-center justify-between gap-2.5 rounded-xl bg-emerald-50/90 px-3 py-2.5 text-left text-sm font-bold text-desk-navy transition'
                     : 'flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900';
+                const darkOption = isSelected
+                    ? 'flex w-full items-center justify-between gap-2.5 rounded-xl bg-mint/10 px-3 py-2.5 text-left text-sm font-semibold text-mint transition'
+                    : 'flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-white/85 transition hover:bg-white/[0.07] hover:text-white';
+                optionBtn.className = isDark ? darkOption : lightOption;
 
                 const parts = parseOptionParts(option.textContent ?? '');
 
@@ -485,7 +505,7 @@ const initCustomSelects = () => {
                 checkSvg.setAttribute('stroke', 'currentColor');
                 checkSvg.setAttribute('stroke-width', '2.2');
                 checkSvg.setAttribute('aria-hidden', 'true');
-                checkSvg.setAttribute('class', `size-4 shrink-0 text-desk-teal ${isSelected ? '' : 'invisible'}`);
+                checkSvg.setAttribute('class', `size-4 shrink-0 ${isDark ? 'text-mint' : 'text-desk-teal'} ${isSelected ? '' : 'invisible'}`);
 
                 const checkPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
                 checkPath.setAttribute('stroke-linecap', 'round');
