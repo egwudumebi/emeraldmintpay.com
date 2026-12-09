@@ -47,7 +47,7 @@ Route::post('/convert', [DeskController::class, 'convert'])->middleware(['auth',
 Route::middleware('auth')->group(function () {
     Route::get('/email/verify', [VerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [VerificationController::class, 'verify'])
-        ->middleware(['signed', 'throttle:6,1'])
+        ->middleware(['repair-query', 'signed', 'throttle:6,1'])
         ->name('verification.verify');
     Route::post('/email/verification-notification', [VerificationController::class, 'send'])
         ->middleware('throttle:6,1')

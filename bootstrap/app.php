@@ -2,10 +2,12 @@
 
 use App\Http\Middleware\EnsureCurrentTermsAccepted;
 use App\Http\Middleware\EnsureUserIsStaff;
+use App\Http\Middleware\RepairEncodedQueryString;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -17,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'staff' => EnsureUserIsStaff::class,
             'terms' => EnsureCurrentTermsAccepted::class,
+            'repair-query' => RepairEncodedQueryString::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -31,6 +34,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'pin_confirmation',
             'transaction_pin',
         ]);
+        $exceptions->render(function (InvalidSignatureException $exception, Request $request) {
+            if ($request->routeIs('verification.verify') && ! $request->expectsJson()) {
+                return redirect()
+                    ->route('verification.notice')
+                    ->with('error', 'That verification link is invalid or has expired. Send yourself a new one below.');
+            }
+
+            return null;
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
