@@ -117,7 +117,7 @@ class BookHistoryTest extends TestCase
     public function test_a_waiting_move_stays_off_the_history_until_it_is_approved(): void
     {
         $requester = $this->openBook();
-        $colleague = User::factory()->create(['entity' => CorporateEntity::Treasury]);
+        $colleague = User::factory()->create(['entity' => CorporateEntity::Business]);
         $this->move($requester, '5000', 'reserve');
 
         $statement = $this->actingAs($requester)->get(route('desk.statements'));
@@ -221,7 +221,7 @@ class BookHistoryTest extends TestCase
     {
         $user = User::factory()->create([
             'name' => 'Ada Treasury',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
         app(PreviewLedger::class)->open($user);
 

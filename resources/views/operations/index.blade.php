@@ -419,8 +419,11 @@
                                     @if ($check->date_of_birth)
                                         <p class="text-slate-600">Date of Birth: <strong class="text-slate-900">Born {{ $check->date_of_birth->format('M j, Y') }}</strong></p>
                                     @endif
+                                    @if (filled($check->business_structure))
+                                        <p class="text-slate-600">Business Structure: <strong class="text-slate-900">{{ \App\BusinessStructure::tryFrom($check->business_structure)?->label() ?? $check->business_structure }}</strong></p>
+                                    @endif
                                     @if (filled($check->registration_number))
-                                        <p class="text-slate-600">Company Registration: <strong class="font-mono text-slate-900">{{ $check->registration_number }}</strong></p>
+                                        <p class="text-slate-600">EIN / Registration: <strong class="font-mono text-slate-900">{{ $check->registration_number }}</strong></p>
                                     @endif
                                     @if (!empty($check->owners))
                                         <p class="text-slate-600">Beneficial Owners:

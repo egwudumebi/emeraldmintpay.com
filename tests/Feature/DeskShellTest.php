@@ -18,7 +18,7 @@ class DeskShellTest extends TestCase
         $this->post(route('login.store'), [
             'email' => 'ada.treasury@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => 'treasury',
+            'entity' => 'business',
         ])->assertRedirect(route('desk'));
 
         $user = User::query()->where('email', 'ada.treasury@emeraldmint.test')->firstOrFail();

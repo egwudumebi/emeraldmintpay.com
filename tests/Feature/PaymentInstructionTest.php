@@ -64,15 +64,15 @@ class PaymentInstructionTest extends TestCase
 
     public function test_a_large_send_waits_for_someone_else_on_the_entity(): void
     {
-        $user = $this->liveBook('ada@emeraldmint.test', 'treasury');
+        $user = $this->liveBook('ada@emeraldmint.test', 'business');
         $colleague = User::factory()->create([
             'name' => 'Bea Treasury',
             'email' => 'bea@emeraldmint.test',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
             'password' => 'preview-pass',
         ]);
         $outsider = User::factory()->create([
-            'entity' => CorporateEntity::Institutional,
+            'entity' => CorporateEntity::Personal,
         ]);
 
         $this->actingAs($user)->post(route('desk.payments.store'), $this->instruction([

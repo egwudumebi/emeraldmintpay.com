@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\AuditAction;
+use App\CorporateEntity;
 use App\IdentityStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,6 +95,75 @@ class RegistrationKycTest extends TestCase
             'phone' => 'Enter a valid phone number, including the country code.',
         ]);
         $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_countries_must_come_from_the_list(): void
+    {
+        $response = $this->from(route('register'))->post(route('register.store'), $this->registrationDetails([
+            'country' => 'Atlantis',
+            'issuing_country' => 'Narnia',
+        ]));
+
+        $response->assertSessionHasErrors([
+            'country' => 'Choose your country of residence from the list.',
+            'issuing_country' => 'Choose the issuing country from the list.',
+        ]);
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_a_business_account_requires_the_business_details(): void
+    {
+        $response = $this->from(route('register'))->post(route('register.store'), $this->registrationDetails([
+            'entity' => 'business',
+            'business_name' => '',
+            'business_structure' => '',
+            'ein' => '1234',
+            'business_role' => '',
+        ]));
+
+        $response->assertSessionHasErrors([
+            'business_name' => 'Enter the business\'s legal name.',
+            'business_structure' => 'Choose how the business is set up.',
+            'ein' => 'Enter the 9-digit EIN, for example 12-3456789.',
+            'business_role' => 'Enter your role at the business.',
+        ]);
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_a_business_account_records_the_company_and_its_representative(): void
+    {
+        $this->post(route('register.store'), $this->registrationDetails([
+            'entity' => 'business',
+            'business_name' => 'Ada Holdings LLC',
+            'business_structure' => 'llc',
+            'ein' => '123456789',
+            'business_role' => 'Managing member',
+        ]))->assertRedirect(route('verification.notice'));
+
+        $user = User::query()->firstOrFail();
+        $check = $user->identityCheck()->firstOrFail();
+
+        $this->assertSame(CorporateEntity::Business, $user->entity);
+        $this->assertSame('Ada Holdings LLC', $check->legal_name);
+        $this->assertSame('12-3456789', $check->registration_number);
+        $this->assertSame('llc', $check->business_structure);
+        $this->assertSame([['name' => $user->fullName(), 'role' => 'Managing member']], $check->owners);
+        $this->assertNotNull($check->date_of_birth);
+    }
+
+    public function test_a_personal_account_ignores_business_fields(): void
+    {
+        $this->post(route('register.store'), $this->registrationDetails([
+            'entity' => 'personal',
+            'business_name' => 'Should Not Be Stored',
+            'ein' => 'not-an-ein',
+        ]))->assertRedirect(route('verification.notice'));
+
+        $check = User::query()->firstOrFail()->identityCheck()->firstOrFail();
+
+        $this->assertSame(User::query()->firstOrFail()->fullName(), $check->legal_name);
+        $this->assertNull($check->registration_number);
+        $this->assertNull($check->business_structure);
     }
 
     public function test_the_prefilled_check_can_be_submitted_from_verification(): void

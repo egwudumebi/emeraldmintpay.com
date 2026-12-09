@@ -235,7 +235,7 @@ class OperationsDeskTest extends TestCase
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
-            'entity' => 'treasury',
+            'entity' => 'business',
         ]))->assertRedirect(route('verification.notice'));
 
         $customer = User::query()->where('email', 'ada@emeraldmint.test')->first();

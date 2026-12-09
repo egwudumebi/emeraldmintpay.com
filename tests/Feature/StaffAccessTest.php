@@ -145,13 +145,12 @@ class StaffAccessTest extends TestCase
         $admin = User::factory()->staff()->create([
             'email' => 'admin.login@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => CorporateEntity::Institutional,
+            'entity' => CorporateEntity::Business,
         ]);
 
         $response = $this->from(route('login'))->post(route('login.store'), [
             'email' => 'admin.login@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => 'institutional',
         ]);
 
         $response->assertRedirect(route('operations'));

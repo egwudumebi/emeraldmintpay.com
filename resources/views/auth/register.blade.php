@@ -8,11 +8,68 @@
         subtitle="We need a few details to verify who you are. Use your name exactly as it appears on your ID."
         :wide="true"
     >
-        <form method="POST" action="{{ route('register.store') }}" enctype="multipart/form-data" class="flex flex-col gap-8" novalidate>
+        <form method="POST" action="{{ route('register.store') }}" enctype="multipart/form-data" class="group/register flex flex-col gap-8" novalidate>
             @csrf
 
+            @php
+                $selectedEntity = old('entity', 'personal');
+            @endphp
+
             <fieldset class="flex flex-col gap-5">
-                <legend class="mb-4 text-sm font-bold text-white">1. Personal details</legend>
+                <legend class="mb-4 text-sm font-bold text-white">1. Account type</legend>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    @foreach ($entities as $value => $entityLabel)
+                        <label for="entity-{{ $value }}" class="relative flex cursor-pointer items-start gap-3 rounded-2xl border border-white/15 bg-white/[0.03] p-4 transition hover:border-mint/50 has-[:checked]:border-mint has-[:checked]:bg-mint/[0.07] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-mint/15">
+                            <input id="entity-{{ $value }}" type="radio" name="entity" value="{{ $value }}" class="peer sr-only" @checked($selectedEntity === $value)>
+                            <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-mint/30 bg-mint/10 text-mint">
+                                <x-entity-mark :name="$value" class="size-5" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-sm font-bold text-white">{{ $entityLabel }}</span>
+                                <span class="mt-0.5 block text-xs text-silver/55">{{ \App\CorporateEntity::from($value)->hint() }}</span>
+                            </span>
+                            <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-white/25 peer-checked:border-mint peer-checked:bg-mint">
+                                <svg class="size-3 text-obsidian" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12 5 5L20 7" /></svg>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                @error('entity')
+                    <p class="text-xs text-rose-300">{{ $message }}</p>
+                @enderror
+
+                <div class="hidden flex-col gap-5 rounded-2xl border border-mint/20 bg-mint/[0.03] p-5 group-has-[#entity-business:checked]/register:flex" data-business-fields>
+                    <div>
+                        <p class="text-sm font-bold text-white">Business details</p>
+                        <p class="mt-1 text-xs text-silver/55">You'll open the account on behalf of the business. Your own details below identify you as its owner or authorized representative.</p>
+                    </div>
+                    <x-form-field name="business_name" label="Legal business name" autocomplete="organization" placeholder="As registered with the IRS" />
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="field-business_structure" class="text-xs font-semibold tracking-[0.14em] text-silver/60 uppercase">Business structure</label>
+                            <select
+                                id="field-business_structure"
+                                name="business_structure"
+                                @if ($errors->has('business_structure')) aria-invalid="true" @endif
+                                class="mt-2 h-12 w-full rounded-2xl border bg-white/5 px-4 text-sm text-white outline-none focus:border-mint focus:ring-4 focus:ring-mint/15 [color-scheme:dark] {{ $errors->has('business_structure') ? 'border-red-400' : 'border-white/15' }}"
+                            >
+                                <option value="" class="bg-obsidian">Select a structure</option>
+                                @foreach ($businessStructures as $value => $structureLabel)
+                                    <option value="{{ $value }}" class="bg-obsidian" @selected(old('business_structure') === $value)>{{ $structureLabel }}</option>
+                                @endforeach
+                            </select>
+                            @error('business_structure')
+                                <p class="mt-1.5 text-xs text-rose-300">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <x-form-field name="ein" label="EIN" placeholder="12-3456789" inputmode="numeric" autocomplete="off" hint="Your 9-digit Employer Identification Number." />
+                    </div>
+                    <x-form-field name="business_role" label="Your role" placeholder="e.g. Owner, CEO, Managing member" autocomplete="organization-title" />
+                </div>
+            </fieldset>
+
+            <fieldset class="flex flex-col gap-5">
+                <legend class="mb-4 text-sm font-bold text-white">2. Your details</legend>
                 <div class="grid gap-5 sm:grid-cols-3">
                     <x-form-field name="first_name" label="First name" autocomplete="given-name" />
                     <x-form-field name="middle_name" label="Middle name" autocomplete="additional-name" :required="false" />
@@ -26,7 +83,7 @@
             </fieldset>
 
             <fieldset class="flex flex-col gap-5">
-                <legend class="mb-4 text-sm font-bold text-white">2. Contact</legend>
+                <legend class="mb-4 text-sm font-bold text-white">3. Contact</legend>
                 <div class="grid gap-5 sm:grid-cols-2">
                     <x-form-field name="email" label="Email" type="email" autocomplete="email" placeholder="you@example.com" />
                     <x-form-field name="phone" label="Phone number" type="tel" autocomplete="tel" placeholder="+1 212 555 0100" hint="Include your country code." />
@@ -34,19 +91,19 @@
             </fieldset>
 
             <fieldset class="flex flex-col gap-5">
-                <legend class="mb-4 text-sm font-bold text-white">3. Home address</legend>
+                <legend class="mb-4 text-sm font-bold text-white">4. Home address</legend>
                 <x-form-field name="address_line" label="Street address" autocomplete="address-line1" />
                 <x-form-field name="address_line_2" label="Apartment, suite, etc." autocomplete="address-line2" :required="false" />
                 <div class="grid gap-5 sm:grid-cols-2">
                     <x-form-field name="city" label="City" autocomplete="address-level2" />
                     <x-form-field name="state" label="State / region" autocomplete="address-level1" :required="false" />
                     <x-form-field name="postal_code" label="Postal code" autocomplete="postal-code" :required="false" />
-                    <x-form-field name="country" label="Country of residence" autocomplete="country-name" />
+                    <x-country-select name="country" label="Country of residence" :countries="$countries" />
                 </div>
             </fieldset>
 
             <fieldset class="flex flex-col gap-5">
-                <legend class="mb-4 text-sm font-bold text-white">4. Identity document</legend>
+                <legend class="mb-4 text-sm font-bold text-white">5. Identity document</legend>
                 <div class="grid gap-5 sm:grid-cols-2">
                     <div>
                         <label for="field-document_type" class="text-xs font-semibold tracking-[0.14em] text-silver/60 uppercase">Document type</label>
@@ -66,7 +123,7 @@
                         @enderror
                     </div>
                     <x-form-field name="document_number" label="Document number" autocomplete="off" />
-                    <x-form-field name="issuing_country" label="Issuing country" />
+                    <x-country-select name="issuing_country" label="Issuing country" :countries="$countries" />
                     <x-form-field name="document_expires_at" label="Expiry date" type="date" min="{{ now()->addDay()->toDateString() }}" />
                 </div>
 
@@ -90,11 +147,7 @@
             </fieldset>
 
             <fieldset class="flex flex-col gap-5">
-                <legend class="mb-4 text-sm font-bold text-white">5. Account &amp; security</legend>
-                <div>
-                    <label for="entity" class="text-xs font-semibold tracking-[0.14em] text-silver/60 uppercase">Account type</label>
-                    <x-entity-picker :entities="$entities" :selected="old('entity', 'personal')" :invalid="$errors->has('entity')" />
-                </div>
+                <legend class="mb-4 text-sm font-bold text-white">6. Security</legend>
                 <div class="grid gap-5 sm:grid-cols-2">
                     <x-password-field
                         name="password"

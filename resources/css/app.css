@@ -211,24 +211,8 @@
     animation-delay: 140ms;
 }
 
-.currency-menu.is-open,
-.entity-menu.is-open {
+.currency-menu.is-open {
     animation: currency-menu-in 160ms ease;
-}
-
-.entity-chevron {
-    transition: transform 180ms ease;
-}
-
-[data-entity-toggle][aria-expanded='true'] .entity-chevron {
-    transform: rotate(180deg);
-}
-
-@media (max-width: 1023px) {
-    .entity-menu {
-        top: auto;
-        bottom: calc(100% + 0.45rem);
-    }
 }
 
 .swap-spin {
@@ -669,8 +653,6 @@
     .convert-pane,
     .convert-rise,
     .currency-menu.is-open,
-    .entity-menu.is-open,
-    .entity-chevron,
     .swap-spin,
     .convert-spin,
     .convert-coin,

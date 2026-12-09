@@ -88,15 +88,15 @@ class PreviewCardTest extends TestCase
 
     public function test_a_large_purchase_waits_for_someone_else_and_counts_against_the_ceiling(): void
     {
-        $user = $this->liveBook('ada@emeraldmint.test', 'treasury');
+        $user = $this->liveBook('ada@emeraldmint.test', 'business');
         $colleague = User::factory()->create([
             'name' => 'Bea Treasury',
             'email' => 'bea@emeraldmint.test',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
             'password' => 'preview-pass',
         ]);
         $outsider = User::factory()->create([
-            'entity' => CorporateEntity::Institutional,
+            'entity' => CorporateEntity::Personal,
         ]);
         $card = $this->issue($user, ['spend_limit' => '5000.00']);
 

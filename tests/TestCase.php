@@ -18,6 +18,13 @@ abstract class TestCase extends BaseTestCase
     {
         Storage::fake('local');
 
+        $business = ($overrides['entity'] ?? null) === 'business' ? [
+            'business_name' => 'Emerald Test Holdings LLC',
+            'business_structure' => 'llc',
+            'ein' => '12-3456789',
+            'business_role' => 'Owner',
+        ] : [];
+
         return array_merge([
             'first_name' => 'Ada',
             'middle_name' => 'Grace',
@@ -41,6 +48,6 @@ abstract class TestCase extends BaseTestCase
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => 'personal',
-        ], $overrides);
+        ], $business, $overrides);
     }
 }

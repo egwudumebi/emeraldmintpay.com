@@ -20,12 +20,13 @@ class AuthPlaceholderTest extends TestCase
         $response->assertSee(route('register'), false);
     }
 
-    public function test_login_form_renders_email_password_and_entity_fields(): void
+    public function test_login_form_renders_email_and_password_fields(): void
     {
         $response = $this->get(route('login'));
 
         $response->assertOk();
-        $response->assertSee(['Sign in', 'Email', 'Password', 'Corporate entity', 'Corporate treasury', 'Show password']);
+        $response->assertSee(['Sign in', 'Email', 'Password', 'Show password']);
+        $response->assertDontSee('Corporate entity');
         $response->assertSee('images/auth-panel.jpg', false);
     }
 
@@ -50,7 +51,15 @@ class AuthPlaceholderTest extends TestCase
             'Password',
             'Confirm password',
             'Account type',
+            'Personal',
+            'Business',
+            'Legal business name',
+            'EIN',
+            'Issuing country',
+            "Côte d'Ivoire",
         ]);
+        $response->assertSee('data-country-select', false);
+        $response->assertDontSee('Corporate treasury');
         $response->assertSee('enctype="multipart/form-data"', false);
     }
 
@@ -62,7 +71,6 @@ class AuthPlaceholderTest extends TestCase
         $response->assertSessionHasErrors([
             'email' => 'Enter the email on the account.',
             'password' => 'Enter your password.',
-            'entity' => 'Choose a corporate entity.',
         ]);
         $this->assertGuest();
     }
@@ -72,13 +80,13 @@ class AuthPlaceholderTest extends TestCase
         User::factory()->create([
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
 
         $response = $this->from(route('login'))->post(route('login.store'), [
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => 'treasury',
+            'entity' => 'business',
         ]);
 
         $response->assertRedirect(route('desk'));
@@ -90,7 +98,7 @@ class AuthPlaceholderTest extends TestCase
         $response = $this->from(route('login'))->post(route('login.store'), [
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => 'treasury',
+            'entity' => 'business',
         ]);
 
         $response->assertRedirect(route('login'));
@@ -104,7 +112,6 @@ class AuthPlaceholderTest extends TestCase
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'different-pass',
-            'entity' => 'institutional',
         ]));
 
         $response->assertRedirect(route('register'));
@@ -118,14 +125,23 @@ class AuthPlaceholderTest extends TestCase
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
-            'entity' => 'family-office',
+            'entity' => 'business',
+            'business_name' => 'Ada Holdings LLC',
+            'business_structure' => 'llc',
+            'ein' => '12 3456789',
+            'business_role' => 'Managing member',
         ]));
 
         $response->assertRedirect(route('verification.notice'));
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', [
             'email' => 'ada@emeraldmint.test',
-            'entity' => 'family-office',
+            'entity' => 'business',
+        ]);
+        $this->assertDatabaseHas('identity_checks', [
+            'legal_name' => 'Ada Holdings LLC',
+            'registration_number' => '12-3456789',
+            'business_structure' => 'llc',
         ]);
         $total = auth()->user()?->holdings()->where('currency', 'USD')->pluck('amount')->reduce(
             fn (string $carry, mixed $amount): string => bcadd($carry, (string) $amount, 8),

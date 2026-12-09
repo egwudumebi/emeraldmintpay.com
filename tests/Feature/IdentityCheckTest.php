@@ -71,7 +71,7 @@ class IdentityCheckTest extends TestCase
 
     public function test_a_company_check_requires_an_owner(): void
     {
-        $customer = $this->register('treasury@emeraldmint.test', 'treasury');
+        $customer = $this->register('treasury@emeraldmint.test', 'business');
         $staff = User::factory()->staff()->create();
 
         $missing = $this->actingAs($customer)->from(route('desk.identity'))->post(route('desk.identity.update'), [

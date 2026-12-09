@@ -17,7 +17,7 @@ class PreviewBookTest extends TestCase
     {
         $this->fakeCoinbaseBook();
         $user = User::factory()->create([
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
         app(PreviewLedger::class)->open($user);
 

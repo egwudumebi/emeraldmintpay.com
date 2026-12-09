@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'occupation',
     'date_of_birth',
     'registration_number',
+    'business_structure',
     'owners',
     'liveness_verified',
     'liveness_reference',

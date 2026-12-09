@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\ApplicationStatus;
+use App\BusinessStructure;
 use App\CorporateEntity;
+use App\Countries;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\IdentityStatus;
@@ -25,6 +27,8 @@ class RegisterController extends Controller
         return view('auth.register', [
             'entities' => CorporateEntity::options(),
             'documentTypes' => RegisterRequest::DOCUMENT_TYPES,
+            'businessStructures' => BusinessStructure::options(),
+            'countries' => Countries::ALL,
         ]);
     }
 
@@ -54,9 +58,14 @@ class RegisterController extends Controller
 
                 $documentPath = $document instanceof UploadedFile ? $vault->store($user, $document) : null;
 
+                $isBusiness = $validated['entity'] === CorporateEntity::Business->value;
+
                 $user->identityCheck()->create([
                     'status' => IdentityStatus::Draft,
-                    'legal_name' => $user->fullName(),
+                    'legal_name' => $isBusiness ? $validated['business_name'] : $user->fullName(),
+                    'registration_number' => $isBusiness ? $validated['ein'] : null,
+                    'business_structure' => $isBusiness ? $validated['business_structure'] : null,
+                    'owners' => $isBusiness ? [['name' => $user->fullName(), 'role' => $validated['business_role']]] : null,
                     'country' => $validated['country'],
                     'nationality' => $validated['nationality'],
                     'date_of_birth' => $validated['date_of_birth'],

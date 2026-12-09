@@ -197,7 +197,7 @@ class DeskAccountPagesTest extends TestCase
         $user = User::factory()->create([
             'email' => $email,
             'password' => 'preview-pass',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
         app(PreviewLedger::class)->open($user);
         $user->acceptCurrentTerms();
