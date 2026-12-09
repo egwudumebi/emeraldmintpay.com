@@ -71,7 +71,6 @@
             </div>
             <p class="mt-2 font-mono text-2xl font-black {{ $totalFrozen > 0 ? 'text-rose-600' : 'text-slate-400' }}">{{ $totalFrozen }}</p>
             <p class="mt-1 text-xs text-slate-500">Temporarily paused accounts</p>
-            <p class="mt-0.5 text-[11px] text-slate-500">Temporarily paused</p>
         </div>
     </div>
 
@@ -463,7 +462,6 @@
                                 </button>
                             </form>
 
-                            <form method="POST" action="{{ route('operations.identity.question', $kyc) }}" class="flex gap-2">
                             <form method="POST" action="{{ route('operations.identity.question', $kyc) }}" class="flex flex-col gap-2 sm:flex-row">
                                 @csrf
                                 <input name="note" placeholder="Note requesting additional info..." class="h-9 flex-1 rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-desk-teal" required>
@@ -472,7 +470,6 @@
                                 </button>
                             </form>
 
-                            <form method="POST" action="{{ route('operations.identity.decline', $kyc) }}" class="flex gap-2">
                             <form method="POST" action="{{ route('operations.identity.decline', $kyc) }}" class="flex flex-col gap-2 sm:flex-row">
                                 @csrf
                                 <input name="note" placeholder="Reason for declining..." class="h-9 flex-1 rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-rose-400" required>

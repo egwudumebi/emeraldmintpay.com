@@ -40,7 +40,7 @@ class TermsAcceptanceTest extends TestCase
 
         $page = $this->actingAs($user)->get(route('desk.agreements'));
         $page->assertOk();
-        $page->assertSee('Accept and open the book');
+        $page->assertSee('I agree and continue');
         $page->assertSee(LegalPack::VERSION);
         $page->assertSee(route('legal.terms'), false);
         $page->assertSee(route('legal.privacy'), false);
@@ -149,7 +149,7 @@ class TermsAcceptanceTest extends TestCase
         $privacy = $this->get(route('legal.privacy'));
         $privacy->assertOk();
         $privacy->assertSee('password hash');
-        $privacy->assertSee('full card number are not stored');
+        $privacy->assertSee('full card number is not stored');
         $privacy->assertDontSee('are not written to a user record');
 
         $fees = $this->get(route('legal.fees'));

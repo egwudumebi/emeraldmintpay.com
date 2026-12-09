@@ -63,7 +63,8 @@ class DeskShellTest extends TestCase
             $response = $this->actingAs($user)->get(route($name));
             $response->assertOk();
             $response->assertSee('Welcome back', false);
-            $response->assertSee('+ Add Money', false);
+            $response->assertSee('Move money');
+            $response->assertSee('Add money');
             $response->assertSee('Book menu', false);
         }
 
