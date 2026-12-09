@@ -35,4 +35,18 @@ return [
         ],
     ],
 
+    'account_details' => [
+        'driver' => env('ACCOUNT_DETAILS_DRIVER', 'sandbox'),
+    ],
+
+    'lead_bank' => [
+        'key' => env('LEAD_BANK_API_KEY'),
+        'url' => env('LEAD_BANK_API_URL'),
+    ],
+
+    'tawk' => [
+        'property_id' => env('TAWK_PROPERTY_ID'),
+        'widget_id' => env('TAWK_WIDGET_ID', 'default'),
+    ],
+
 ];

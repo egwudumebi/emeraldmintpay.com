@@ -172,12 +172,12 @@ class TermsAcceptanceTest extends TestCase
 
     private function openAccount(): User
     {
-        $this->post(route('register.store'), [
+        $this->post(route('register.store'), $this->registrationDetails([
             'email' => 'ada.terms@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => 'personal',
-        ])->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', 'ada.terms@emeraldmint.test')->first();
         $this->assertInstanceOf(User::class, $user);

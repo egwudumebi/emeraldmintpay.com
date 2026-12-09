@@ -16,6 +16,7 @@
     $items = [
         ['label' => 'Dashboard', 'href' => route('desk'), 'active' => request()->routeIs('desk'), 'icon' => 'dashboard'],
         ['label' => 'My Cards', 'href' => route('desk.cards'), 'active' => request()->routeIs('desk.cards*'), 'icon' => 'card'],
+        ['label' => 'Account Details', 'href' => route('desk.account-details'), 'active' => request()->routeIs('desk.account-details'), 'icon' => 'statement'],
         ['label' => 'Transfer', 'href' => route('desk.payments'), 'active' => request()->routeIs('desk.payments*'), 'icon' => 'transfer'],
         ['label' => 'Transactions', 'href' => route('desk.activity'), 'active' => request()->routeIs('desk.activity'), 'icon' => 'transactions'],
         ['label' => 'Statement', 'href' => route('desk.statements'), 'active' => request()->routeIs('desk.statements'), 'icon' => 'statement'],

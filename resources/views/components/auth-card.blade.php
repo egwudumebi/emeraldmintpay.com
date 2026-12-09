@@ -1,4 +1,4 @@
-@props(['title', 'subtitle'])
+@props(['title', 'subtitle', 'wide' => false])
 
 <div class="relative min-h-screen bg-black text-white">
     @include('partials.landing.nav', ['navSolid' => true])
@@ -20,7 +20,7 @@
             </div>
 
             <main class="flex items-center justify-center px-6 py-10 sm:px-10 lg:px-16 lg:py-14">
-            <div class="w-full max-w-md">
+            <div @class(['w-full', 'max-w-2xl' => $wide, 'max-w-md' => ! $wide])>
                 <p class="text-[11px] font-semibold tracking-[0.18em] text-mint uppercase">Emerald Mint</p>
                 <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-white">{{ $title }}</h1>
                 <p class="mt-2 text-sm leading-relaxed text-silver/70">{{ $subtitle }}</p>

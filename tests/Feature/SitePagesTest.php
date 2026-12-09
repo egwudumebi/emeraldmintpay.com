@@ -8,14 +8,16 @@ use Tests\TestCase;
 
 class SitePagesTest extends TestCase
 {
-    public function test_home_lists_collaborators_and_links_the_desks(): void
+    public function test_home_links_the_desks(): void
     {
+        Http::fake(['api.coinbase.com/*' => Http::response([], 503)]);
+
         $response = $this->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('Collaborators & sponsors');
-        $response->assertSee('Northline');
+        $response->assertDontSee('Collaborators & sponsors');
         $response->assertSee(route('banking'), false);
+        $response->assertSee(route('register'), false);
         $response->assertSee(route('legal.cookies'), false);
         $response->assertSee(route('updates.store'), false);
     }

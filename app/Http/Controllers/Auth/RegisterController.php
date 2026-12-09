@@ -6,13 +6,17 @@ use App\ApplicationStatus;
 use App\CorporateEntity;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\IdentityStatus;
 use App\Models\User;
+use App\Services\IdentityDocumentVault;
 use App\Services\PreviewLedger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class RegisterController extends Controller
 {
@@ -20,35 +24,69 @@ class RegisterController extends Controller
     {
         return view('auth.register', [
             'entities' => CorporateEntity::options(),
+            'documentTypes' => RegisterRequest::DOCUMENT_TYPES,
         ]);
     }
 
-    public function store(RegisterRequest $request, PreviewLedger $ledger): RedirectResponse
+    public function store(RegisterRequest $request, PreviewLedger $ledger, IdentityDocumentVault $vault): RedirectResponse
     {
-        $email = $request->string('email')->toString();
+        $validated = $request->validated();
+        $document = $request->file('document_file');
+        $documentPath = null;
 
-        $user = DB::transaction(function () use ($request, $ledger, $email): User {
-            $user = User::query()->create([
-                'name' => Str::headline(Str::before($email, '@')),
-                'email' => $email,
-                'password' => $request->string('password')->toString(),
-                'entity' => $request->string('entity')->toString(),
-                'live_cleared_at' => now(),
-            ]);
+        try {
+            $user = DB::transaction(function () use ($validated, $ledger, $vault, $document, &$documentPath): User {
+                $user = User::query()->create([
+                    'name' => implode(' ', array_filter([$validated['first_name'], $validated['middle_name'] ?? null, $validated['last_name']])),
+                    'first_name' => $validated['first_name'],
+                    'middle_name' => $validated['middle_name'] ?? null,
+                    'last_name' => $validated['last_name'],
+                    'email' => $validated['email'],
+                    'phone' => $validated['phone'],
+                    'password' => $validated['password'],
+                    'entity' => $validated['entity'],
+                    'live_cleared_at' => now(),
+                ]);
 
-            if ($request->filled('transaction_pin')) {
-                $user->forceFill([
-                    'transfer_pin' => $request->string('transaction_pin')->toString(),
-                ])->save();
+                if (filled($validated['transaction_pin'] ?? null)) {
+                    $user->forceFill(['transfer_pin' => $validated['transaction_pin']])->save();
+                }
+
+                $documentPath = $document instanceof UploadedFile ? $vault->store($user, $document) : null;
+
+                $user->identityCheck()->create([
+                    'status' => IdentityStatus::Draft,
+                    'legal_name' => $user->fullName(),
+                    'country' => $validated['country'],
+                    'nationality' => $validated['nationality'],
+                    'date_of_birth' => $validated['date_of_birth'],
+                    'occupation' => $validated['occupation'],
+                    'address_line' => $validated['address_line'],
+                    'address_line_2' => $validated['address_line_2'] ?? null,
+                    'city' => $validated['city'],
+                    'state' => $validated['state'] ?? null,
+                    'postal_code' => $validated['postal_code'] ?? null,
+                    'document_type' => $validated['document_type'],
+                    'document_number' => $validated['document_number'],
+                    'issuing_country' => $validated['issuing_country'],
+                    'document_expires_at' => $validated['document_expires_at'],
+                    'document_path' => $documentPath,
+                ]);
+
+                $ledger->openEmpty($user);
+                $user->accountApplication()->create([
+                    'status' => ApplicationStatus::Pending,
+                ]);
+
+                return $user;
+            });
+        } catch (Throwable $exception) {
+            if ($documentPath !== null) {
+                Storage::disk('local')->delete($documentPath);
             }
 
-            $ledger->openEmpty($user);
-            $user->accountApplication()->create([
-                'status' => ApplicationStatus::Pending,
-            ]);
-
-            return $user;
-        });
+            throw $exception;
+        }
 
         Auth::login($user);
         $request->session()->regenerate();

@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 
-#[Fillable(['name', 'email', 'password', 'entity'])]
+#[Fillable(['name', 'first_name', 'middle_name', 'last_name', 'email', 'phone', 'password', 'entity'])]
 #[Hidden(['password', 'remember_token', 'login_pin', 'transfer_pin'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -51,6 +51,16 @@ class User extends Authenticatable implements MustVerifyEmail
             'frozen_at' => 'datetime',
             'live_cleared_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Legal name built from the registered name parts, falling back to the display name.
+     */
+    public function fullName(): string
+    {
+        $parts = array_filter([$this->first_name, $this->middle_name, $this->last_name], 'filled');
+
+        return $parts === [] ? (string) $this->name : implode(' ', $parts);
     }
 
     public function isFrozen(): bool
@@ -180,6 +190,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function accountApplication(): HasOne
     {
         return $this->hasOne(AccountApplication::class);
+    }
+
+    /**
+     * @return HasOne<AccountDetail, $this>
+     */
+    public function accountDetail(): HasOne
+    {
+        return $this->hasOne(AccountDetail::class);
     }
 
     /**

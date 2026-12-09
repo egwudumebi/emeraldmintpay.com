@@ -177,13 +177,13 @@ class DeskAccountPagesTest extends TestCase
 
     public function test_account_creation_accepts_a_four_digit_transaction_pin(): void
     {
-        $this->post(route('register.store'), [
+        $this->post(route('register.store'), $this->registrationDetails([
             'email' => 'pinholder@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => 'personal',
             'transaction_pin' => '4826',
-        ])->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', 'pinholder@emeraldmint.test')->firstOrFail();
         $storedTransferPin = DB::table('users')->where('id', $user->id)->value('transfer_pin');

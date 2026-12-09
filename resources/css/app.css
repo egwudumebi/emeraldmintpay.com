@@ -5,6 +5,7 @@
 
 @theme {
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Bebas Neue', 'Oswald', 'Arial Narrow', ui-sans-serif, sans-serif;
     --color-forest: #042b1a;
     --color-canopy: #093a24;
     --color-mint: #00ffab;
@@ -33,6 +34,42 @@
     border-color: color-mix(in srgb, white 12%, transparent);
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(20px);
+}
+
+.hero-collage {
+    transform: translate(-50%, -50%) rotate(-14deg) skewX(6deg);
+    opacity: 0.55;
+    animation: hero-collage-drift 60s ease-in-out infinite alternate;
+}
+
+@keyframes hero-collage-drift {
+    from {
+        transform: translate(-50%, -50%) rotate(-14deg) skewX(6deg);
+    }
+
+    to {
+        transform: translate(-46%, -53%) rotate(-14deg) skewX(6deg);
+    }
+}
+
+.fx-rate {
+    transition: color 400ms ease, text-shadow 400ms ease;
+}
+
+.fx-rate.is-up {
+    color: #00ffab;
+    text-shadow: 0 0 14px rgba(0, 255, 171, 0.55);
+}
+
+.fx-rate.is-down {
+    color: #fb7185;
+    text-shadow: 0 0 14px rgba(251, 113, 133, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-collage {
+        animation: none;
+    }
 }
 
 .hero-globe {

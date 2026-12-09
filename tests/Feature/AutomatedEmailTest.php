@@ -25,12 +25,12 @@ class AutomatedEmailTest extends TestCase
     {
         Mail::fake();
 
-        $this->post(route('register.store'), [
+        $this->post(route('register.store'), $this->registrationDetails([
             'email' => 'newclient@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => 'personal',
-        ])->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('verification.notice'));
 
         Mail::assertSent(VerifyEmailMail::class, function (VerifyEmailMail $mail): bool {
             $html = $mail->render();

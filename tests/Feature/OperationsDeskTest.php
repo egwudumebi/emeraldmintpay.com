@@ -231,12 +231,12 @@ class OperationsDeskTest extends TestCase
 
     private function registerCustomer(): User
     {
-        $this->post(route('register.store'), [
+        $this->post(route('register.store'), $this->registrationDetails([
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => 'treasury',
-        ])->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('verification.notice'));
 
         $customer = User::query()->where('email', 'ada@emeraldmint.test')->first();
         $this->assertInstanceOf(User::class, $customer);

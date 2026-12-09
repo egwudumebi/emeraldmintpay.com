@@ -34,7 +34,24 @@ class AuthPlaceholderTest extends TestCase
         $response = $this->get(route('register'));
 
         $response->assertOk();
-        $response->assertSee(['Open an account', 'Email', 'Password', 'Confirm password', 'Corporate entity']);
+        $response->assertSee([
+            'Open an account',
+            'First name',
+            'Last name',
+            'Date of birth',
+            'Nationality',
+            'Phone number',
+            'Street address',
+            'Country of residence',
+            'Document number',
+            'Expiry date',
+            'Photo or scan of the document',
+            'Email',
+            'Password',
+            'Confirm password',
+            'Account type',
+        ]);
+        $response->assertSee('enctype="multipart/form-data"', false);
     }
 
     public function test_login_rejects_an_empty_submission(): void
@@ -83,12 +100,12 @@ class AuthPlaceholderTest extends TestCase
 
     public function test_register_preview_does_not_create_a_profile(): void
     {
-        $response = $this->from(route('register'))->post(route('register.store'), [
+        $response = $this->from(route('register'))->post(route('register.store'), $this->registrationDetails([
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'different-pass',
             'entity' => 'institutional',
-        ]);
+        ]));
 
         $response->assertRedirect(route('register'));
         $response->assertSessionHasErrors(['password' => 'The password confirmation does not match.']);
@@ -97,12 +114,12 @@ class AuthPlaceholderTest extends TestCase
 
     public function test_register_opens_a_preview_book(): void
     {
-        $response = $this->from(route('register'))->post(route('register.store'), [
+        $response = $this->from(route('register'))->post(route('register.store'), $this->registrationDetails([
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => 'family-office',
-        ]);
+        ]));
 
         $response->assertRedirect(route('verification.notice'));
         $this->assertAuthenticated();

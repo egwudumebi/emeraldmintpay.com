@@ -9,6 +9,7 @@ enum AuditAction: string
     case IdentityAccepted = 'identity.accepted';
     case IdentityQuestioned = 'identity.questioned';
     case IdentityDeclined = 'identity.declined';
+    case IdentityDocumentViewed = 'identity.document_viewed';
     case ScreeningRecorded = 'screening.recorded';
     case ScreeningCleared = 'screening.cleared';
     case ScreeningBlocked = 'screening.blocked';
@@ -41,6 +42,7 @@ enum AuditAction: string
             self::IdentityAccepted => 'Identity accepted',
             self::IdentityQuestioned => 'Identity questioned',
             self::IdentityDeclined => 'Identity declined',
+            self::IdentityDocumentViewed => 'ID document viewed',
             self::ScreeningRecorded => 'Screening',
             self::ScreeningCleared => 'Sanctions clear',
             self::ScreeningBlocked => 'Sanctions block',

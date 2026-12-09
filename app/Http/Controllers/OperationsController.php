@@ -28,6 +28,7 @@ use App\Models\PreviewCard;
 use App\Models\SanctionsScreening;
 use App\Models\User;
 use App\ScreeningStatus;
+use App\Services\AccountDetails\AccountDetailsIssuer;
 use App\Services\AuditLog;
 use App\Services\BookAlerts;
 use App\Services\CryptoWalletPool;
@@ -364,9 +365,15 @@ class OperationsController extends Controller
             ->with('status', "Successfully credited {$amount} {$currency} to {$account->name}.");
     }
 
-    public function approve(Request $request, AccountApplication $application, BookAlerts $alerts, AuditLog $audit): RedirectResponse
+    public function approve(Request $request, AccountApplication $application, BookAlerts $alerts, AuditLog $audit, AccountDetailsIssuer $issuer): RedirectResponse
     {
-        return $this->review($request, $application, ApplicationStatus::Approved, $alerts, $audit);
+        $response = $this->review($request, $application, ApplicationStatus::Approved, $alerts, $audit);
+
+        if ($application->user instanceof User) {
+            $issuer->issueIfEligible($application->user);
+        }
+
+        return $response;
     }
 
     public function decline(Request $request, AccountApplication $application, BookAlerts $alerts, AuditLog $audit): RedirectResponse
@@ -374,9 +381,15 @@ class OperationsController extends Controller
         return $this->review($request, $application, ApplicationStatus::Declined, $alerts, $audit);
     }
 
-    public function acceptIdentity(Request $request, IdentityCheck $identityCheck, BookAlerts $alerts, AuditLog $audit): RedirectResponse
+    public function acceptIdentity(Request $request, IdentityCheck $identityCheck, BookAlerts $alerts, AuditLog $audit, AccountDetailsIssuer $issuer): RedirectResponse
     {
-        return $this->reviewIdentity($request, $identityCheck, IdentityStatus::Accepted, null, $alerts, $audit);
+        $response = $this->reviewIdentity($request, $identityCheck, IdentityStatus::Accepted, null, $alerts, $audit);
+
+        if ($identityCheck->user instanceof User) {
+            $issuer->issueIfEligible($identityCheck->user);
+        }
+
+        return $response;
     }
 
     public function questionIdentity(IdentityNoteRequest $request, IdentityCheck $identityCheck, BookAlerts $alerts, AuditLog $audit): RedirectResponse

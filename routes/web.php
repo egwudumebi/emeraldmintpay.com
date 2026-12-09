@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountDetailController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AuditController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\CustodyQuoteController;
 use App\Http\Controllers\DepositController;
 use App\Http\Controllers\DeskController;
 use App\Http\Controllers\IdentityController;
+use App\Http\Controllers\IdentityDocumentController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OperationsController;
 use App\Http\Controllers\PageController;
@@ -30,6 +32,7 @@ use App\Http\Controllers\YieldController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
+Route::get('/rates/currencies', [LandingController::class, 'rates'])->middleware('throttle:60,1')->name('rates.currencies');
 
 Route::get('/login', [LoginController::class, 'create'])->name('login');
 Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
@@ -57,6 +60,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified', 'terms'])->group(function () {
     Route::get('/desk', [DeskController::class, 'index'])->name('desk');
     Route::get('/desk/identity', [IdentityController::class, 'show'])->name('desk.identity');
+    Route::get('/desk/account-details', [AccountDetailController::class, 'show'])->name('desk.account-details');
     Route::post('/desk/identity', [IdentityController::class, 'update'])->name('desk.identity.update');
     Route::post('/desk/live-book', [DeskController::class, 'leaveSample'])->name('desk.live');
     Route::get('/desk/activity', [ActivityController::class, 'index'])->name('desk.activity');
@@ -110,6 +114,7 @@ Route::middleware(['auth', 'verified', 'terms'])->group(function () {
 Route::middleware(['auth', 'terms', 'staff'])->group(function () {
     Route::get('/operations', [OperationsController::class, 'index'])->name('operations');
     Route::get('/operations/users', [OperationsController::class, 'users'])->name('operations.users');
+    Route::get('/operations/identity/{identityCheck}/document', [IdentityDocumentController::class, 'show'])->name('operations.identity.document');
     Route::get('/operations/transactions', [OperationsController::class, 'transactions'])->name('operations.transactions');
     Route::get('/operations/cards', [OperationsController::class, 'cards'])->name('operations.cards');
     Route::get('/operations/cryptos', [OperationsController::class, 'cryptos'])->name('operations.cryptos');

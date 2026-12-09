@@ -4,23 +4,31 @@ namespace App\Models;
 
 use App\IdentityStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[Hidden(['document_path'])]
 #[Fillable([
     'user_id',
     'reviewer_id',
     'status',
     'legal_name',
     'country',
+    'nationality',
     'document_type',
     'document_number',
     'issuing_country',
+    'document_expires_at',
+    'document_path',
     'address_line',
+    'address_line_2',
     'city',
+    'state',
     'postal_code',
+    'occupation',
     'date_of_birth',
     'registration_number',
     'owners',
@@ -40,6 +48,7 @@ class IdentityCheck extends Model
         return [
             'status' => IdentityStatus::class,
             'date_of_birth' => 'date',
+            'document_expires_at' => 'date',
             'owners' => 'array',
             'liveness_verified' => 'boolean',
             'liveness_verified_at' => 'datetime',

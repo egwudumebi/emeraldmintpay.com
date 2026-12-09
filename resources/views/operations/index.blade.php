@@ -430,7 +430,19 @@
                                         </p>
                                     @endif
                                     @if (filled($check->document_type))
-                                        <p class="text-slate-600">Document Type: <span class="font-mono text-slate-900">{{ $check->document_type }}</span></p>
+                                        <p class="text-slate-600">Document: <span class="font-mono text-slate-900">{{ $check->document_type }}{{ $check->document_number ? ' · '.$check->document_number : '' }}</span>@if ($check->document_expires_at) <span class="text-slate-500">(expires {{ $check->document_expires_at->format('M j, Y') }})</span>@endif</p>
+                                    @endif
+                                    @if (filled($check->nationality))
+                                        <p class="text-slate-600">Nationality: <strong class="text-slate-900">{{ $check->nationality }}</strong>@if ($check->occupation) · Occupation: <strong class="text-slate-900">{{ $check->occupation }}</strong>@endif</p>
+                                    @endif
+                                    @if (filled($check->address_line))
+                                        <p class="text-slate-600">Address: <span class="text-slate-800">{{ implode(', ', array_filter([$check->address_line, $check->address_line_2, $check->city, $check->state, $check->postal_code, $check->country])) }}</span></p>
+                                    @endif
+                                    @if ($check->user?->phone)
+                                        <p class="text-slate-600">Phone: <span class="font-mono text-slate-900">{{ $check->user->phone }}</span></p>
+                                    @endif
+                                    @if (filled($check->document_path) && $canReview)
+                                        <p><a href="{{ route('operations.identity.document', $check) }}" target="_blank" rel="noopener" class="font-bold text-emerald-700 hover:underline">View uploaded ID document →</a></p>
                                     @endif
                                     @if (filled($check->tax_id))
                                         <p class="text-slate-600">Tax ID: <span class="font-mono text-slate-900">{{ $check->tax_id }}</span></p>

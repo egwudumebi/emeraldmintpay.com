@@ -203,12 +203,12 @@ class IdentityCheckTest extends TestCase
 
     private function register(string $email, string $entity): User
     {
-        $this->post(route('register.store'), [
+        $this->post(route('register.store'), $this->registrationDetails([
             'email' => $email,
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => $entity,
-        ])->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', $email)->first();
         $this->assertInstanceOf(User::class, $user);

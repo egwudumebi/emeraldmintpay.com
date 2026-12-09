@@ -429,11 +429,14 @@
                         </div>
                         <div>
                             <dt class="font-semibold text-slate-400">Address</dt>
-                            <dd class="mt-0.5 font-bold text-slate-900">{{ trim(implode(', ', array_filter([$kyc->address_line, $kyc->city, $kyc->postal_code]))) ?: '—' }}</dd>
+                            <dd class="mt-0.5 font-bold text-slate-900">{{ trim(implode(', ', array_filter([$kyc->address_line, $kyc->address_line_2, $kyc->city, $kyc->state, $kyc->postal_code]))) ?: '—' }}</dd>
                         </div>
                         <div>
                             <dt class="font-semibold text-slate-400">Document</dt>
                             <dd class="mt-0.5 font-mono font-bold text-slate-900">{{ $kyc->document_type ?: '—' }} · {{ $kyc->document_number ?: '—' }}</dd>
+                            @if (filled($kyc->document_path) && $canReview)
+                                <dd class="mt-1"><a href="{{ route('operations.identity.document', $kyc) }}" target="_blank" rel="noopener" class="font-bold text-emerald-700 hover:underline">View ID document →</a></dd>
+                            @endif
                         </div>
                         <div>
                             <dt class="font-semibold text-slate-400">Biometric Liveness</dt>
