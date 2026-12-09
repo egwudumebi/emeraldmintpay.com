@@ -15,12 +15,13 @@
         ['rate:USD/MXN', 'receipt', 'send', 'details'],
     ];
 
-    $panel = 'rounded-3xl border border-[rgba(16,185,129,0.12)] bg-[#0B1512] p-6';
+    $rim = 'border border-[rgba(16,185,129,0.12)] border-t-[rgba(16,185,129,0.16)] border-l-[rgba(16,185,129,0.1)] shadow-[0_18px_36px_rgba(0,0,0,0.65)]';
+    $panel = 'rounded-3xl bg-[#0B1512] p-6 '.$rim;
 @endphp
 
 <section id="get-started" class="relative -mt-[4.5rem] flex min-h-svh items-center justify-center overflow-hidden bg-[#050B09]" aria-labelledby="hero-heading">
     {{-- Decorative mosaic of product screens: slanted lanes scrolling in alternating directions --}}
-    <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+    <div class="hero-stage pointer-events-none absolute inset-0" aria-hidden="true">
         <div class="hero-collage absolute top-1/2 left-1/2 grid w-[160rem] grid-cols-10 gap-[15px]">
             @foreach ($columns as $columnIndex => $column)
                 @php $lane = [...$column, ...array_reverse($column), ...$column]; @endphp
@@ -77,7 +78,7 @@
                                         </div>
                                     </div>
                                 @elseif ($kind === 'card')
-                                    <div class="aspect-[1.586] rounded-3xl border border-[rgba(16,185,129,0.12)] bg-gradient-to-br from-[#064E3B] via-[#0B1512] to-[#050B09] p-6">
+                                    <div class="aspect-[1.586] rounded-3xl {{ $rim }} bg-gradient-to-br from-[#064E3B] via-[#0B1512] to-[#050B09] p-6">
                                         <div class="flex h-full flex-col justify-between">
                                             <div class="flex items-center justify-between">
                                                 <span class="text-sm font-extrabold tracking-wide">Emerald Mint</span>

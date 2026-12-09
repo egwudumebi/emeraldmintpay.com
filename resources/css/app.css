@@ -36,8 +36,15 @@
     backdrop-filter: blur(20px);
 }
 
+.hero-stage {
+    perspective: 1100px;
+    overflow: hidden;
+}
+
 .hero-collage {
-    transform: translate(-50%, -50%) rotate(-22deg) scale(1.25);
+    transform: translate(-50%, -50%) rotateX(24deg) rotateY(-14deg) rotateZ(-20deg) scale(1.35);
+    transform-style: preserve-3d;
+    filter: blur(0.75px);
 }
 
 .hero-lane {
