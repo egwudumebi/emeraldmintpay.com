@@ -39,16 +39,34 @@
 .hero-collage {
     transform: translate(-50%, -50%) rotate(-14deg) skewX(6deg);
     opacity: 0.55;
-    animation: hero-collage-drift 60s ease-in-out infinite alternate;
 }
 
-@keyframes hero-collage-drift {
+.hero-lane {
+    animation: hero-lane-up 70s linear infinite;
+    will-change: transform;
+}
+
+.hero-lane-down {
+    animation-name: hero-lane-down;
+}
+
+@keyframes hero-lane-up {
     from {
-        transform: translate(-50%, -50%) rotate(-14deg) skewX(6deg);
+        transform: translateY(0);
     }
 
     to {
-        transform: translate(-46%, -53%) rotate(-14deg) skewX(6deg);
+        transform: translateY(-50%);
+    }
+}
+
+@keyframes hero-lane-down {
+    from {
+        transform: translateY(-50%);
+    }
+
+    to {
+        transform: translateY(0);
     }
 }
 
@@ -67,7 +85,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .hero-collage {
+    .hero-lane {
         animation: none;
     }
 }

@@ -17,8 +17,12 @@
     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
         <div class="hero-collage absolute top-1/2 left-1/2 grid w-[175rem] grid-cols-6 gap-6">
             @foreach ($columns as $columnIndex => $column)
-                <div @class(['flex flex-col gap-6', 'mt-24' => $columnIndex % 2 === 1, 'mt-8' => $columnIndex % 3 === 2])>
-                    @foreach ($column as $kind)
+                @php $lane = [...$column, ...array_reverse($column)]; @endphp
+                <div class="overflow-visible">
+                <div @class(['hero-lane flex flex-col', 'hero-lane-down' => $columnIndex % 2 === 1]) style="animation-duration: {{ 70 + ($columnIndex % 3) * 12 }}s; animation-delay: -{{ $columnIndex * 9 }}s">
+                @foreach ([0, 1] as $copy)
+                <div class="flex flex-col gap-6 pb-6">
+                    @foreach ($lane as $kind)
                         @if (str_starts_with($kind, 'rate:'))
                             @php $quote = $tile(substr($kind, 5)); @endphp
                             <div class="rounded-3xl border border-white/[0.06] bg-[#0d1714] p-6">
@@ -124,6 +128,9 @@
                             </div>
                         @endif
                     @endforeach
+                </div>
+                @endforeach
+                </div>
                 </div>
             @endforeach
         </div>
