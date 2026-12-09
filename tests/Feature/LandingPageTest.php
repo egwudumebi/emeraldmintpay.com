@@ -40,6 +40,8 @@ class LandingPageTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('13 currencies', false);
+        $response->assertSee(['ACH transfers', 'Domestic wires', 'International wires', 'Debit card', 'Identity-verified customers', 'PIN-approved transfers', 'Encrypted documents']);
+        $response->assertDontSee(['Mastercard', 'Visa']);
         $response->assertSee(['aria-label="EUR flag"', 'aria-label="NGN flag"', 'aria-label="JPY flag"'], false);
         $response->assertSee('data-fx-pick="EUR:USD"', false);
         $response->assertSee('data-fx-picker-option="GBP"', false);

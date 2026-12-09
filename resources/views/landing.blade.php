@@ -12,6 +12,7 @@
     <main>
         @include('partials.landing.hero')
         @include('partials.landing.currencies')
+        @include('partials.landing.capabilities')
         @include('partials.landing.rates')
         @include('partials.landing.features')
         @include('partials.landing.trust')
