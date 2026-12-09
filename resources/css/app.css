@@ -37,12 +37,13 @@
 }
 
 .hero-collage {
-    transform: translate(-50%, -50%) rotate(-14deg) skewX(6deg);
-    opacity: 0.55;
+    transform: translate(-50%, -50%) perspective(2600px) rotateX(32deg) rotateZ(-28deg);
+    transform-style: preserve-3d;
+    opacity: 0.85;
 }
 
 .hero-lane {
-    animation: hero-lane-up 70s linear infinite;
+    animation: hero-lane-up 30s linear infinite;
     will-change: transform;
 }
 
