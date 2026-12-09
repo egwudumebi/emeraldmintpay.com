@@ -84,11 +84,11 @@ class SitePagesTest extends TestCase
     public static function pages(): array
     {
         return [
-            'banking' => ['banking', 'USD Checking'],
+            'banking' => ['banking', 'Personal Banking'],
             'yields' => ['yields', 'Crypto Yields'],
-            'cards' => ['cards', 'Corporate Cards'],
+            'cards' => ['cards', 'Debit Cards'],
             'security' => ['security', 'Security Center'],
-            'company' => ['company', 'The Emerald Mint desk'],
+            'company' => ['company', 'About Emerald Mint'],
             'whitepaper' => ['whitepaper', 'Whitepaper'],
             'developers' => ['developers', 'API Docs'],
             'status' => ['status', 'Live Status'],

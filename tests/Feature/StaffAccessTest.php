@@ -136,7 +136,7 @@ class StaffAccessTest extends TestCase
 
         $page = $this->get(route('security'));
         $page->assertOk();
-        $page->assertSee('Bank-Grade Encryption');
+        $page->assertSee('Encryption at rest');
         $page->assertSee('Audit lines are encrypted with the application key.');
     }
 

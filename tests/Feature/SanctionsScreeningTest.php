@@ -175,7 +175,7 @@ class SanctionsScreeningTest extends TestCase
 
         $page = $this->get(route('security'));
         $page->assertOk();
-        $page->assertSee('Bank-Grade Encryption');
+        $page->assertSee('Encryption at rest');
         $page->assertSee('The list is not a government list, and no screening service is contacted.');
     }
 
