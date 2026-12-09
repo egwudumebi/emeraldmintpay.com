@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\CorporateEntity;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AuthPlaceholderTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_sign_in_and_open_account_link_to_the_placeholder_desks(): void
+    {
+        $response = $this->get(route('home'));
+
+        $response->assertOk();
+        $response->assertSee(route('login'), false);
+        $response->assertSee(route('register'), false);
+    }
+
+    public function test_login_form_renders_email_password_and_entity_fields(): void
+    {
+        $response = $this->get(route('login'));
+
+        $response->assertOk();
+        $response->assertSee(['Sign in', 'Email', 'Password', 'Corporate entity', 'Corporate treasury', 'Show password']);
+        $response->assertSee('images/auth-panel.jpg', false);
+    }
+
+    public function test_register_form_renders_the_account_opening_fields(): void
+    {
+        $response = $this->get(route('register'));
+
+        $response->assertOk();
+        $response->assertSee(['Open an account', 'Email', 'Password', 'Confirm password', 'Corporate entity']);
+    }
+
+    public function test_login_rejects_an_empty_submission(): void
+    {
+        $response = $this->from(route('login'))->post(route('login.store'), []);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors([
+            'email' => 'Enter the email on the account.',
+            'password' => 'Enter your password.',
+            'entity' => 'Choose a corporate entity.',
+        ]);
+        $this->assertGuest();
+    }
+
+    public function test_login_opens_a_session_when_the_account_matches(): void
+    {
+        User::factory()->create([
+            'email' => 'ada@emeraldmint.test',
+            'password' => 'preview-pass',
+            'entity' => CorporateEntity::Treasury,
+        ]);
+
+        $response = $this->from(route('login'))->post(route('login.store'), [
+            'email' => 'ada@emeraldmint.test',
+            'password' => 'preview-pass',
+            'entity' => 'treasury',
+        ]);
+
+        $response->assertRedirect(route('desk'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_login_rejects_unknown_details(): void
+    {
+        $response = $this->from(route('login'))->post(route('login.store'), [
+            'email' => 'ada@emeraldmint.test',
+            'password' => 'preview-pass',
+            'entity' => 'treasury',
+        ]);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors(['email' => 'Those details do not match an account.']);
+        $this->assertGuest();
+    }
+
+    public function test_register_preview_does_not_create_a_profile(): void
+    {
+        $response = $this->from(route('register'))->post(route('register.store'), [
+            'email' => 'ada@emeraldmint.test',
+            'password' => 'preview-pass',
+            'password_confirmation' => 'different-pass',
+            'entity' => 'institutional',
+        ]);
+
+        $response->assertRedirect(route('register'));
+        $response->assertSessionHasErrors(['password' => 'The password confirmation does not match.']);
+        $this->assertGuest();
+    }
+
+    public function test_register_opens_a_preview_book(): void
+    {
+        $response = $this->from(route('register'))->post(route('register.store'), [
+            'email' => 'ada@emeraldmint.test',
+            'password' => 'preview-pass',
+            'password_confirmation' => 'preview-pass',
+            'entity' => 'family-office',
+        ]);
+
+        $response->assertRedirect(route('verification.notice'));
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('users', [
+            'email' => 'ada@emeraldmint.test',
+            'entity' => 'family-office',
+        ]);
+        $total = auth()->user()?->holdings()->where('currency', 'USD')->pluck('amount')->reduce(
+            fn (string $carry, mixed $amount): string => bcadd($carry, (string) $amount, 8),
+            '0',
+        );
+        $this->assertSame(0, bccomp((string) $total, '0', 8));
+    }
+}
