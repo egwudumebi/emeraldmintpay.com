@@ -44,7 +44,7 @@
             <section class="wizard-step flex flex-col gap-6" data-step="start" data-step-title="Get started">
                 <div>
                     <h2 class="text-xl font-bold text-white">Are you already an Emerald Mint customer?</h2>
-                    <p class="mt-1 text-sm text-silver/60">Customers can open another account from their dashboard without filling this in again.</p>
+                    <p class="mt-1 text-sm text-silver/60">If you already bank with us, log in instead of applying again.</p>
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <a href="{{ route('login') }}" class="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.03] px-4 py-4 transition hover:border-mint/50">
