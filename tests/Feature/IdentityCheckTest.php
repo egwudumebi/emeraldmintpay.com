@@ -212,6 +212,47 @@ class IdentityCheckTest extends TestCase
             ->assertSessionHasErrors(['selfie_file' => 'Take a selfie so we can match you to your ID.']);
     }
 
+    public function test_staff_approval_opens_the_account_without_the_customer_pressing_anything(): void
+    {
+        $customer = $this->register('ada@emeraldmint.test', 'personal');
+        $staff = User::factory()->staff()->create();
+        $this->submitPersonal($customer);
+        $check = $customer->identityCheck()->first();
+
+        $this->actingAs($staff)->post(route('operations.identity.accept', $check));
+        $this->assertNull($customer->fresh()?->live_cleared_at);
+        $this->actingAs($customer->fresh())->get(route('desk.payments'))
+            ->assertSee('You can send wires and ACH once your account is open.');
+
+        $this->actingAs($staff)->post(route('operations.applications.approve', $customer->accountApplication));
+        $this->assertNotNull($customer->fresh()?->live_cleared_at);
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $customer->id, 'data' => json_encode([
+            'title' => 'Your account is open',
+            'body' => 'Staff approved your application and verified your identity. Transfers, wires, ACH and cards are now available.',
+        ])]);
+
+        $this->actingAs($customer->fresh())->get(route('desk'))
+            ->assertDontSee('Activate live account')
+            ->assertDontSee('Pending clearance');
+        $this->actingAs($customer->fresh())->get(route('desk.payments'))
+            ->assertDontSee('once your account is open');
+    }
+
+    public function test_a_frozen_account_opens_when_staff_unfreeze_it(): void
+    {
+        $customer = $this->register('ada@emeraldmint.test', 'personal');
+        $staff = User::factory()->staff()->create();
+        $this->submitPersonal($customer);
+        $customer->forceFill(['frozen_at' => now()])->save();
+
+        $this->actingAs($staff)->post(route('operations.identity.accept', $customer->identityCheck()->first()));
+        $this->actingAs($staff)->post(route('operations.applications.approve', $customer->accountApplication));
+        $this->assertNull($customer->fresh()?->live_cleared_at);
+
+        $this->actingAs($staff)->post(route('operations.accounts.unfreeze', $customer));
+        $this->assertNotNull($customer->fresh()?->live_cleared_at);
+    }
+
     private function register(string $email, string $entity): User
     {
         $this->post(route('register.store'), $this->registrationDetails([

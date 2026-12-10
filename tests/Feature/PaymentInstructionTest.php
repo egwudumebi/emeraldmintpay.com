@@ -22,7 +22,7 @@ class PaymentInstructionTest extends TestCase
 
         $page = $this->actingAs($user)->get(route('desk.payments'));
         $page->assertOk();
-        $page->assertSee('Cedar Clearing Bank');
+        $page->assertSee('Column N.A.');
         $page->assertSee('The dollars stay in Partner hold.');
         $page->assertSee('No bank was contacted.');
         $page->assertSee('account ending 9012');

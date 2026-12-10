@@ -60,7 +60,7 @@ class ScreeningController extends Controller
         }
 
         if (! $user->hasLeftSampleBook()) {
-            return 'Activate live account clearance before screening a counterparty.';
+            return 'You can screen counterparties once your account is open. We open it as soon as staff approve your application and verify your identity.';
         }
 
         return null;

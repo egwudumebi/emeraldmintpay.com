@@ -37,7 +37,7 @@
                 </span>
                 <p class="font-medium">{{ $blocked }}</p>
             </div>
-            <a href="{{ route('desk') }}" class="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:border-desk-teal hover:text-desk-teal">View readiness →</a>
+            <a href="{{ route('desk.account-details') }}" class="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:border-desk-teal hover:text-desk-teal">Check status →</a>
         </div>
     @endif
 

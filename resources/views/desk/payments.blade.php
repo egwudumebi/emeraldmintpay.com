@@ -29,7 +29,7 @@
                 <p class="font-medium">{{ $blocked }}</p>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-                <a href="{{ route('desk') }}" class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:border-desk-teal hover:text-desk-teal">View readiness →</a>
+                <a href="{{ route('desk.account-details') }}" class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:border-desk-teal hover:text-desk-teal">Check status →</a>
                 <button type="button" data-dismiss class="inline-flex size-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-amber-100/80 hover:text-slate-700" aria-label="Dismiss notification">
                     @include('partials.desk.icon', ['name' => 'close'])
                 </button>

@@ -234,7 +234,7 @@ class PaymentController extends Controller
         }
 
         if (! $user->hasLeftSampleBook()) {
-            return 'Activate live account clearance before preparing a wire or ACH.';
+            return 'You can send wires and ACH once your account is open. We open it as soon as staff approve your application and verify your identity.';
         }
 
         return null;

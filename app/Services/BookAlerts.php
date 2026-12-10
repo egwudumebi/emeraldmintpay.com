@@ -155,8 +155,8 @@ class BookAlerts
     public function leftSample(User $customer): void
     {
         $customer->notify(new BookAlert(
-            'Account clearance',
-            'Your account is now active for live operations.',
+            'Your account is open',
+            'Staff approved your application and verified your identity. Transfers, wires, ACH and cards are now available.',
         ));
     }
 

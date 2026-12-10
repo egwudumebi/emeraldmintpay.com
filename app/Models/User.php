@@ -126,6 +126,21 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->live_cleared_at !== null;
     }
 
+    /**
+     * Opens the account for live operations as soon as staff have approved the
+     * application and accepted the identity check. Returns true when this call opened it.
+     */
+    public function activateIfCleared(): bool
+    {
+        if ($this->hasLeftSampleBook() || $this->sampleGate() !== null) {
+            return false;
+        }
+
+        $this->forceFill(['live_cleared_at' => now()])->save();
+
+        return true;
+    }
+
     public function hasAcceptedCurrentTerms(): bool
     {
         return $this->termsAcceptances()->where('version', LegalPack::VERSION)->exists();
@@ -150,11 +165,11 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         if ($this->accountApplication()->first()?->status !== ApplicationStatus::Approved) {
-            return 'Staff must approve your account application before activating live operations.';
+            return 'Your account opens once staff approve your account application.';
         }
 
         if ($this->identityCheck()->first()?->status !== IdentityStatus::Accepted) {
-            return 'Staff must accept your identity verification before activating live operations.';
+            return 'Your account opens once staff verify your identity.';
         }
 
         return null;

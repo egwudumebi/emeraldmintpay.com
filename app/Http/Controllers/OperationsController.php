@@ -449,6 +449,7 @@ class OperationsController extends Controller
         $account->forceFill(['frozen_at' => null])->save();
         $alerts->bookFrozen($account, false);
         $audit->record($staff, $account, AuditAction::BookUnfrozen, 'Reopened the account for '.$account->name.'.');
+        $this->openIfCleared($account, $alerts, $audit);
 
         return $this->afterReview($request, $account->id)
             ->with('status', 'Reopened the account for '.$account->name.'.');
@@ -548,6 +549,7 @@ class OperationsController extends Controller
 
         if ($customer instanceof User) {
             $alerts->identityDecided($customer, $status, $note);
+            $this->openIfCleared($customer, $alerts, $audit);
         }
 
         $audit->record(
@@ -563,6 +565,17 @@ class OperationsController extends Controller
 
         return $this->afterReview($request, $identityCheck->user_id)
             ->with('status', 'Updated the identity check for '.($customer->name ?? 'that account').'.');
+    }
+
+    /**
+     * The second staff decision (application or identity) opens the account; the customer has nothing to press.
+     */
+    private function openIfCleared(User $customer, BookAlerts $alerts, AuditLog $audit): void
+    {
+        if ($customer->activateIfCleared()) {
+            $alerts->leftSample($customer);
+            $audit->record($customer, $customer, AuditAction::SampleLeft, 'Account opened for live operations after staff approval.');
+        }
     }
 
     private function review(Request $request, AccountApplication $application, ApplicationStatus $status, BookAlerts $alerts, AuditLog $audit): RedirectResponse
@@ -588,6 +601,7 @@ class OperationsController extends Controller
         if ($customer instanceof User) {
             $alerts->applicationReviewed($customer, $status);
             Mail::to($customer->email)->send(new AccountStatusMail($customer, $status));
+            $this->openIfCleared($customer, $alerts, $audit);
         }
 
         $decision = $status === ApplicationStatus::Approved ? 'Accepted' : 'Declined';
