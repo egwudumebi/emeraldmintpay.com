@@ -18,13 +18,13 @@ class BookAlertTest extends TestCase
         $user = User::factory()->create([
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
 
         $response = $this->post(route('login.store'), [
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => 'treasury',
+            'entity' => 'business',
         ]);
 
         $response->assertRedirect(route('desk'));
@@ -45,7 +45,7 @@ class BookAlertTest extends TestCase
         $this->from(route('login'))->post(route('login.store'), [
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => 'treasury',
+            'entity' => 'business',
         ]);
 
         $this->assertDatabaseCount('notifications', 0);
@@ -95,7 +95,7 @@ class BookAlertTest extends TestCase
         $requester = $this->openBook('Ada Treasury');
         $colleague = User::factory()->create([
             'name' => 'Bea Treasury',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
 
         $this->actingAs($requester)->post(route('desk.transfer'), [
@@ -128,7 +128,7 @@ class BookAlertTest extends TestCase
         $requester = $this->openBook('Ada Treasury');
         $colleague = User::factory()->create([
             'name' => 'Bea Treasury',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
         $this->actingAs($requester)->post(route('desk.transfer'), [
             'from' => 'operating',
@@ -149,12 +149,12 @@ class BookAlertTest extends TestCase
         $user = User::factory()->create([
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
         $this->post(route('login.store'), [
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => 'treasury',
+            'entity' => 'business',
         ]);
         $alert = $user->notifications()->first();
         $this->assertNotNull($alert);
@@ -172,13 +172,13 @@ class BookAlertTest extends TestCase
         $owner = User::factory()->create([
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
         $other = User::factory()->create(['entity' => CorporateEntity::Personal]);
         $this->post(route('login.store'), [
             'email' => 'ada@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => 'treasury',
+            'entity' => 'business',
         ]);
         $alert = $owner->notifications()->first();
         $this->assertNotNull($alert);
@@ -196,7 +196,7 @@ class BookAlertTest extends TestCase
     {
         $user = User::factory()->create([
             'name' => $name,
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
         app(PreviewLedger::class)->open($user);
 

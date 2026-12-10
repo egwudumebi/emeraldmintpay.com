@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\CorporateEntity;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
@@ -17,9 +16,7 @@ class LoginController extends Controller
 {
     public function create(): View
     {
-        return view('auth.login', [
-            'entities' => CorporateEntity::options(),
-        ]);
+        return view('auth.login');
     }
 
     public function store(LoginRequest $request, BookAlerts $alerts): RedirectResponse
@@ -36,9 +33,8 @@ class LoginController extends Controller
         }
 
         $user = $request->user();
-        $entity = CorporateEntity::from($request->string('entity')->toString());
 
-        if (! $user instanceof User || $user->entity !== $entity) {
+        if (! $user instanceof User) {
             Auth::logout();
 
             throw ValidationException::withMessages([

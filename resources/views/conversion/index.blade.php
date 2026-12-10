@@ -210,7 +210,7 @@
             </ul>
 
             <p class="relative z-10 mt-8 max-w-3xl text-xs leading-relaxed text-silver/40">
-                Emerald Mint Pay is a financial technology platform, not a bank. Crypto services are subject to market risk. The buttons on this desk simulate order routing and do not move funds.
+                {{ \App\BankPartner::disclosure() }} {{ \App\BankPartner::digitalAssetNotice() }} Crypto services are subject to market risk. The buttons on this desk simulate order routing and do not move funds.
             </p>
         </main>
     </div>

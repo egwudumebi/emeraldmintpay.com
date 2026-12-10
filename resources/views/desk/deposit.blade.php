@@ -533,11 +533,11 @@
 
             <section class="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
                 <h2 class="text-base font-bold text-slate-900">Direct wire &amp; ACH details</h2>
-                <p class="mt-1 text-xs text-slate-500">Institutional clearing coordinates via Cedar Clearing Bank</p>
+                <p class="mt-1 text-xs text-slate-500">Institutional clearing coordinates via {{ \App\PartnerBank::NAME }}</p>
                 <dl class="mt-4 grid grid-cols-2 gap-3 text-xs">
                     <div class="rounded-2xl bg-slate-50 p-3">
                         <dt class="text-slate-400">Receiving bank</dt>
-                        <dd class="mt-1 font-bold text-slate-900">Cedar Clearing Bank</dd>
+                        <dd class="mt-1 font-bold text-slate-900">{{ \App\PartnerBank::NAME }}</dd>
                     </div>
                     <div class="rounded-2xl bg-slate-50 p-3">
                         <dt class="text-slate-400">ABA routing</dt>

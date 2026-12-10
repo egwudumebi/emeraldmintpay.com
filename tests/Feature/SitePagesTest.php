@@ -8,14 +8,16 @@ use Tests\TestCase;
 
 class SitePagesTest extends TestCase
 {
-    public function test_home_lists_collaborators_and_links_the_desks(): void
+    public function test_home_links_the_desks(): void
     {
+        Http::fake(['api.coinbase.com/*' => Http::response([], 503)]);
+
         $response = $this->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('Collaborators & sponsors');
-        $response->assertSee('Northline');
+        $response->assertDontSee('Collaborators & sponsors');
         $response->assertSee(route('banking'), false);
+        $response->assertSee(route('register'), false);
         $response->assertSee(route('legal.cookies'), false);
         $response->assertSee(route('updates.store'), false);
     }
@@ -32,7 +34,7 @@ class SitePagesTest extends TestCase
 
         $response->assertOk();
         $response->assertSee($heading);
-        $response->assertSee('Emerald Mint Pay is a financial technology platform, not a bank.');
+        $response->assertSee('Emerald Mint is a financial technology company and is not an FDIC-insured bank. Banking services provided by Column N.A., Member FDIC.');
     }
 
     public function test_newsletter_preview_does_not_keep_the_address(): void
@@ -82,11 +84,11 @@ class SitePagesTest extends TestCase
     public static function pages(): array
     {
         return [
-            'banking' => ['banking', 'USD Checking'],
+            'banking' => ['banking', 'Personal Banking'],
             'yields' => ['yields', 'Crypto Yields'],
-            'cards' => ['cards', 'Corporate Cards'],
+            'cards' => ['cards', 'Debit Cards'],
             'security' => ['security', 'Security Center'],
-            'company' => ['company', 'The Emerald Mint desk'],
+            'company' => ['company', 'About Emerald Mint'],
             'whitepaper' => ['whitepaper', 'Whitepaper'],
             'developers' => ['developers', 'API Docs'],
             'status' => ['status', 'Live Status'],

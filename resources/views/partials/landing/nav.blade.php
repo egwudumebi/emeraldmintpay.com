@@ -1,8 +1,8 @@
 @php
     $links = [
         ['label' => 'Personal Banking', 'href' => route('banking'), 'route' => 'banking'],
-        ['label' => 'Crypto Yields', 'href' => route('yields'), 'route' => 'yields'],
-        ['label' => 'Conversions', 'href' => route('convert'), 'route' => 'convert'],
+        ['label' => 'Exchange Rates', 'href' => route('home').'#rates', 'route' => 'rates'],
+        ['label' => 'Cards', 'href' => route('cards'), 'route' => 'cards'],
         ['label' => 'Security', 'href' => route('security'), 'route' => 'security'],
         ['label' => 'Company', 'href' => route('company'), 'route' => 'company'],
     ];
@@ -53,8 +53,8 @@
                     <button type="submit" class="text-sm font-medium text-silver transition hover:text-white">Sign out</button>
                 </form>
             @else
-                <a href="{{ route('login') }}" class="text-sm font-medium text-silver transition hover:text-white">Sign In</a>
-                <a href="{{ route('register') }}" class="inline-flex items-center gap-1.5 rounded-full bg-mint px-4 py-2 text-sm font-semibold text-obsidian shadow-[0_0_24px_rgba(0,255,171,0.45)] transition hover:bg-neon">
+                <a href="{{ route('login') }}" class="inline-flex h-10 items-center rounded-xl border border-white/80 px-4 text-sm font-bold text-white transition hover:bg-white hover:text-obsidian">Log in</a>
+                <a href="{{ route('register') }}" class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-mint px-4 text-sm font-bold text-obsidian transition hover:bg-neon">
                     Open an Account
                     @if (request()->routeIs('convert'))
                         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -97,7 +97,7 @@
                     <button type="submit" class="rounded-xl px-3 py-2 text-left text-sm font-medium text-silver hover:bg-white/5 hover:text-white">Sign out</button>
                 </form>
             @else
-                <a href="{{ route('login') }}" class="rounded-xl px-3 py-2 text-sm font-medium text-silver hover:bg-white/5 hover:text-white">Sign In</a>
+                <a href="{{ route('login') }}" class="rounded-xl px-3 py-2 text-sm font-medium text-silver hover:bg-white/5 hover:text-white">Log in</a>
                 <a href="{{ route('register') }}" class="mt-1 inline-flex items-center justify-center rounded-full bg-mint px-4 py-2.5 text-sm font-semibold text-obsidian">
                     Open an Account
                 </a>

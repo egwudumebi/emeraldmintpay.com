@@ -7,6 +7,8 @@ use App\CorporateEntity;
 use App\IdentityStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class IdentityCheckTest extends TestCase
@@ -18,18 +20,18 @@ class IdentityCheckTest extends TestCase
         $customer = $this->register('ada@emeraldmint.test', 'personal');
         $staff = User::factory()->staff()->create(['name' => 'Mina Operations']);
 
-        $missing = $this->actingAs($customer)->from(route('desk.identity'))->post(route('desk.identity.update'), [
+        $missing = $this->actingAs($customer)->from(route('desk.identity'))->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Ada Treasury',
             'country' => 'Portugal',
-        ]);
+            'date_of_birth' => '',
+        ]));
         $missing->assertRedirect(route('desk.identity'));
         $missing->assertSessionHasErrors(['date_of_birth' => 'Enter the date of birth.']);
 
-        $this->actingAs($customer)->post(route('desk.identity.update'), [
+        $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Ada Treasury',
             'country' => 'Portugal',
-            'date_of_birth' => '1990-04-02',
-        ])->assertRedirect(route('desk.identity'));
+        ]))->assertRedirect(route('desk.identity'));
 
         $operations = $this->actingAs($staff)->get(route('operations'));
         $operations->assertOk();
@@ -71,28 +73,28 @@ class IdentityCheckTest extends TestCase
 
     public function test_a_company_check_requires_an_owner(): void
     {
-        $customer = $this->register('treasury@emeraldmint.test', 'treasury');
+        $customer = $this->register('treasury@emeraldmint.test', 'business');
         $staff = User::factory()->staff()->create();
 
-        $missing = $this->actingAs($customer)->from(route('desk.identity'))->post(route('desk.identity.update'), [
+        $missing = $this->actingAs($customer)->from(route('desk.identity'))->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Emerald Treasury Ltd',
             'country' => 'Ireland',
             'registration_number' => 'IE-44021',
             'owners' => [
                 ['name' => '', 'role' => ''],
             ],
-        ]);
+        ]));
         $missing->assertRedirect(route('desk.identity'));
         $missing->assertSessionHasErrors(['owners' => 'Name at least one owner.']);
 
-        $this->actingAs($customer)->post(route('desk.identity.update'), [
+        $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Emerald Treasury Ltd',
             'country' => 'Ireland',
             'registration_number' => 'IE-44021',
             'owners' => [
                 ['name' => 'Ada Owner', 'role' => 'Director'],
             ],
-        ])->assertRedirect(route('desk.identity'));
+        ]))->assertRedirect(route('desk.identity'));
 
         $operations = $this->actingAs($staff)->get(route('operations'));
         $operations->assertOk();
@@ -116,11 +118,10 @@ class IdentityCheckTest extends TestCase
         $page->assertSee('Use the name on your passport.');
         $page->assertSee('Submit for review');
 
-        $this->actingAs($customer)->post(route('desk.identity.update'), [
+        $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Ada Passport',
             'country' => 'Portugal',
-            'date_of_birth' => '1990-04-02',
-        ])->assertRedirect(route('desk.identity'));
+        ]))->assertRedirect(route('desk.identity'));
 
         $this->assertSame(IdentityStatus::Submitted, $check->fresh()?->status);
         $this->assertSame('Ada Passport', $check->fresh()?->legal_name);
@@ -174,56 +175,106 @@ class IdentityCheckTest extends TestCase
         $this->assertSame(ApplicationStatus::Pending, $customer->accountApplication?->status);
     }
 
-    public function test_full_verification_records_document_and_biometric_liveness_check(): void
+    public function test_a_live_selfie_is_stored_encrypted_and_the_browser_cannot_claim_a_biometric_pass(): void
     {
-        $customer = $this->register('biometric@emeraldmint.test', 'personal');
+        $customer = $this->register('selfie@emeraldmint.test', 'personal');
 
-        $this->actingAs($customer)->post(route('desk.identity.update'), [
+        $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Elena Vance',
-            'country' => 'United States',
-            'date_of_birth' => '1992-08-14',
-            'address_line' => '240 Greenwich Street',
-            'city' => 'New York',
-            'postal_code' => '10007',
-            'document_type' => 'passport',
             'document_number' => 'P94820144',
-            'issuing_country' => 'United States',
             'liveness_verified' => '1',
             'liveness_reference' => 'BIO-884192AX',
-        ])->assertRedirect(route('desk.identity'));
+        ]))->assertRedirect(route('desk.identity'));
 
         $check = $customer->identityCheck()->firstOrFail();
-        $this->assertSame('passport', $check->document_type);
         $this->assertSame('P94820144', $check->document_number);
-        $this->assertSame('240 Greenwich Street', $check->address_line);
-        $this->assertTrue($check->liveness_verified);
-        $this->assertSame('BIO-884192AX', $check->liveness_reference);
-        $this->assertNotNull($check->liveness_verified_at);
+        $this->assertNotNull($check->selfie_path);
+        $this->assertNotNull($check->selfie_captured_at);
+        $this->assertStringStartsWith('identity-selfies/'.$customer->id.'/', $check->selfie_path);
+        $this->assertNotSame(UploadedFile::fake()->image('selfie.jpg', 640, 480)->get(), Storage::disk('local')->get($check->selfie_path));
+        $this->assertFalse($check->liveness_verified);
+        $this->assertNull($check->liveness_reference);
+        $this->assertArrayNotHasKey('selfie_path', $check->toArray());
+
+        $staff = User::factory()->staff()->create();
+        $this->actingAs($staff)->get(route('operations.identity.selfie', $check))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg');
+        $this->actingAs($customer)->get(route('operations.identity.selfie', $check))->assertForbidden();
+    }
+
+    public function test_the_selfie_is_required_until_one_is_on_file(): void
+    {
+        $customer = $this->register('noselfie@emeraldmint.test', 'personal');
+
+        $this->actingAs($customer)
+            ->post(route('desk.identity.update'), $this->identityDetails(['selfie_file' => null]))
+            ->assertSessionHasErrors(['selfie_file' => 'Take a selfie so we can match you to your ID.']);
+    }
+
+    public function test_staff_approval_opens_the_account_without_the_customer_pressing_anything(): void
+    {
+        $customer = $this->register('ada@emeraldmint.test', 'personal');
+        $staff = User::factory()->staff()->create();
+        $this->submitPersonal($customer);
+        $check = $customer->identityCheck()->first();
+
+        $this->actingAs($staff)->post(route('operations.identity.accept', $check));
+        $this->assertNull($customer->fresh()?->live_cleared_at);
+        $this->actingAs($customer->fresh())->get(route('desk.payments'))
+            ->assertSee('You can send wires and ACH once your account is open.');
+
+        $this->actingAs($staff)->post(route('operations.applications.approve', $customer->accountApplication));
+        $this->assertNotNull($customer->fresh()?->live_cleared_at);
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $customer->id, 'data' => json_encode([
+            'title' => 'Your account is open',
+            'body' => 'Staff approved your application and verified your identity. Transfers, wires, ACH and cards are now available.',
+        ])]);
+
+        $this->actingAs($customer->fresh())->get(route('desk'))
+            ->assertDontSee('Activate live account')
+            ->assertDontSee('Pending clearance');
+        $this->actingAs($customer->fresh())->get(route('desk.payments'))
+            ->assertDontSee('once your account is open');
+    }
+
+    public function test_a_frozen_account_opens_when_staff_unfreeze_it(): void
+    {
+        $customer = $this->register('ada@emeraldmint.test', 'personal');
+        $staff = User::factory()->staff()->create();
+        $this->submitPersonal($customer);
+        $customer->forceFill(['frozen_at' => now()])->save();
+
+        $this->actingAs($staff)->post(route('operations.identity.accept', $customer->identityCheck()->first()));
+        $this->actingAs($staff)->post(route('operations.applications.approve', $customer->accountApplication));
+        $this->assertNull($customer->fresh()?->live_cleared_at);
+
+        $this->actingAs($staff)->post(route('operations.accounts.unfreeze', $customer));
+        $this->assertNotNull($customer->fresh()?->live_cleared_at);
     }
 
     private function register(string $email, string $entity): User
     {
-        $this->post(route('register.store'), [
+        $this->post(route('register.store'), $this->registrationDetails([
             'email' => $email,
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => $entity,
-        ])->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', $email)->first();
         $this->assertInstanceOf(User::class, $user);
         $user->markEmailAsVerified();
-        $user->acceptCurrentTerms();
+        $user->identityCheck()->firstOrFail()->update(['status' => IdentityStatus::NeedsInformation]);
 
         return $user;
     }
 
     private function submitPersonal(User $customer): void
     {
-        $this->actingAs($customer)->post(route('desk.identity.update'), [
+        $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Ada Treasury',
             'country' => 'Portugal',
-            'date_of_birth' => '1990-04-02',
-        ])->assertRedirect(route('desk.identity'));
+        ]))->assertRedirect(route('desk.identity'));
     }
 }

@@ -13,24 +13,37 @@
 
     $isStaff = $account instanceof \App\Models\User && $account->staff;
 
-    $items = [
-        ['label' => 'Dashboard', 'href' => route('desk'), 'active' => request()->routeIs('desk'), 'icon' => 'dashboard'],
-        ['label' => 'My Cards', 'href' => route('desk.cards'), 'active' => request()->routeIs('desk.cards*'), 'icon' => 'card'],
-        ['label' => 'Transfer', 'href' => route('desk.payments'), 'active' => request()->routeIs('desk.payments*'), 'icon' => 'transfer'],
-        ['label' => 'Transactions', 'href' => route('desk.activity'), 'active' => request()->routeIs('desk.activity'), 'icon' => 'transactions'],
-        ['label' => 'Statement', 'href' => route('desk.statements'), 'active' => request()->routeIs('desk.statements'), 'icon' => 'statement'],
-        ['label' => 'Add Money', 'href' => route('desk.deposit'), 'active' => request()->routeIs('desk.deposit*'), 'icon' => 'add'],
-        ['label' => 'Beneficiaries', 'href' => route('desk.beneficiaries'), 'active' => request()->routeIs('desk.beneficiaries*'), 'icon' => 'people'],
-        ['label' => 'Verification', 'href' => route('desk.identity'), 'active' => request()->routeIs('desk.identity'), 'icon' => 'verify'],
-        ['label' => 'Security', 'href' => route('desk.security'), 'active' => request()->routeIs('desk.security*'), 'icon' => 'lock'],
-        ['label' => 'All Services', 'href' => route('desk.services'), 'active' => request()->routeIs('desk.services'), 'icon' => 'grid'],
-        ['label' => 'Alerts', 'href' => route('desk.alerts'), 'active' => request()->routeIs('desk.alerts*'), 'icon' => 'bell', 'count' => $unreadAlerts ?? 0],
-        ['label' => 'Support', 'href' => route('desk.support'), 'active' => request()->routeIs('desk.support*'), 'icon' => 'support'],
-        ['label' => 'Profile', 'href' => route('desk.profile'), 'active' => request()->routeIs('desk.profile*'), 'icon' => 'profile'],
+    $sections = [
+        'Overview' => [
+            ['label' => 'Dashboard', 'href' => route('desk'), 'active' => request()->routeIs('desk'), 'icon' => 'dashboard'],
+            ['label' => 'Account Details', 'href' => route('desk.account-details'), 'active' => request()->routeIs('desk.account-details'), 'icon' => 'bank'],
+        ],
+        'Money' => [
+            ['label' => 'Transfer', 'href' => route('desk.payments'), 'active' => request()->routeIs('desk.payments*'), 'icon' => 'send'],
+            ['label' => 'Add Money', 'href' => route('desk.deposit'), 'active' => request()->routeIs('desk.deposit*'), 'icon' => 'add'],
+            ['label' => 'Transactions', 'href' => route('desk.activity'), 'active' => request()->routeIs('desk.activity'), 'icon' => 'transactions'],
+            ['label' => 'Statements', 'href' => route('desk.statements'), 'active' => request()->routeIs('desk.statements'), 'icon' => 'statement'],
+        ],
+        'Cards & payees' => [
+            ['label' => 'My Cards', 'href' => route('desk.cards'), 'active' => request()->routeIs('desk.cards*'), 'icon' => 'card'],
+            ['label' => 'Beneficiaries', 'href' => route('desk.beneficiaries'), 'active' => request()->routeIs('desk.beneficiaries*'), 'icon' => 'people'],
+        ],
+        'Account' => [
+            ['label' => 'Verification', 'href' => route('desk.identity'), 'active' => request()->routeIs('desk.identity'), 'icon' => 'verify'],
+            ['label' => 'Security', 'href' => route('desk.security'), 'active' => request()->routeIs('desk.security*'), 'icon' => 'lock'],
+            ['label' => 'Alerts', 'href' => route('desk.alerts'), 'active' => request()->routeIs('desk.alerts*'), 'icon' => 'bell', 'count' => $unreadAlerts ?? 0],
+            ['label' => 'Agreements', 'href' => route('desk.agreements'), 'active' => request()->routeIs('desk.agreements'), 'icon' => 'agreements'],
+        ],
+        'Help' => [
+            ['label' => 'All Services', 'href' => route('desk.services'), 'active' => request()->routeIs('desk.services'), 'icon' => 'grid'],
+            ['label' => 'Support', 'href' => route('desk.support'), 'active' => request()->routeIs('desk.support*'), 'icon' => 'support'],
+        ],
     ];
 
     if ($isStaff) {
-        $items[] = ['label' => 'Operations', 'href' => route('operations'), 'active' => request()->routeIs('operations*'), 'icon' => 'operations'];
+        $sections['Staff'] = [
+            ['label' => 'Operations', 'href' => route('operations'), 'active' => request()->routeIs('operations*'), 'icon' => 'operations'],
+        ];
     }
 @endphp
 
@@ -71,7 +84,7 @@
             </div>
         @endif
 
-        <nav class="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-4" aria-label="Book">
+        <nav class="desk-scroll flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-4" aria-label="Book">
             @if ($isStaff && request()->routeIs('operations*'))
                 @php
                     $pendingCardAppsBadge = \App\Models\CardApplication::where('status', \App\CardApplicationStatus::Pending)->count();
@@ -183,39 +196,47 @@
                     <span class="min-w-0 flex-1 truncate">Client View</span>
                 </a>
             @else
-                {{-- Standard Client Menu items --}}
-                @foreach ($items as $item)
-                    <a href="{{ $item['href'] }}" @class([
-                        'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-                        'bg-desk-teal text-white' => $item['active'],
-                        'text-white/75 hover:bg-white/5 hover:text-white' => ! $item['active'],
-                    ])>
-                        @include('partials.desk.icon', ['name' => $item['icon']])
-                        <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
-                        @if (($item['count'] ?? 0) > 0)
-                            <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-white/20 px-1.5 text-[11px] font-semibold">{{ $item['count'] }}</span>
-                        @endif
-                    </a>
+                {{-- Standard client menu, grouped by task --}}
+                @foreach ($sections as $heading => $items)
+                    <p class="mt-4 mb-1 px-3 text-[10px] font-bold tracking-[0.16em] text-white/35 uppercase first:mt-1">{{ $heading }}</p>
+                    @foreach ($items as $item)
+                        <a href="{{ $item['href'] }}" @if ($item['active']) aria-current="page" @endif @class([
+                            'group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition duration-200',
+                            'bg-white/[0.08] text-white' => $item['active'],
+                            'text-white/65 hover:bg-white/[0.04] hover:text-white' => ! $item['active'],
+                        ])>
+                            @if ($item['active'])
+                                <span class="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-desk-teal" aria-hidden="true"></span>
+                            @endif
+                            <span @class(['transition duration-200 group-hover:scale-110', 'text-desk-teal' => $item['active'], 'text-white/50 group-hover:text-white' => ! $item['active']])>
+                                @include('partials.desk.icon', ['name' => $item['icon']])
+                            </span>
+                            <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
+                            @if (($item['count'] ?? 0) > 0)
+                                <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-desk-teal px-1.5 text-[11px] font-bold text-white">{{ $item['count'] }}</span>
+                            @endif
+                        </a>
+                    @endforeach
                 @endforeach
             @endif
         </nav>
 
         @if ($account instanceof \App\Models\User)
-            <div class="border-t border-white/10 p-4">
-                <div class="flex items-center gap-3">
-                    <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full {{ $isStaff ? 'bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-black' : 'bg-desk-teal text-white font-bold' }} text-sm">{{ $initials }}</span>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5">
-                            <p class="truncate text-sm font-semibold text-white">{{ $account->name }}</p>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-bold text-emerald-400 uppercase">{{ $isStaff ? ($account->staff_role?->label() ?? 'Staff') : $account->entity->label() }}</span>
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" class="text-xs font-medium text-white/55 transition hover:text-desk-teal">Sign out</button>
-                            </form>
-                        </div>
-                    </div>
+            <div class="border-t border-white/10 p-3">
+                <div class="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-2.5">
+                    <a href="{{ route('desk.profile') }}" class="flex min-w-0 flex-1 items-center gap-3">
+                        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-xs {{ $isStaff ? 'bg-gradient-to-br from-emerald-400 to-teal-500 font-black text-slate-950' : 'bg-gradient-to-br from-desk-teal to-emerald-600 font-bold text-white' }}">{{ $initials }}</span>
+                        <span class="min-w-0">
+                            <span class="block truncate text-sm font-semibold text-white">{{ $account->name }}</span>
+                            <span class="block text-[10px] font-bold tracking-wider text-emerald-400 uppercase">{{ $isStaff ? ($account->staff_role?->label() ?? 'Staff') : $account->entity->label() }}</span>
+                        </span>
+                    </a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="inline-flex size-8 items-center justify-center rounded-lg text-white/50 transition hover:bg-white/10 hover:text-white" aria-label="Sign out" title="Sign out">
+                            @include('partials.desk.icon', ['name' => 'logout'])
+                        </button>
+                    </form>
                 </div>
             </div>
         @endif

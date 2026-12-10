@@ -70,7 +70,7 @@ class YieldController extends Controller
         }
 
         if (! $user->hasLeftSampleBook()) {
-            return 'Activate live account clearance before posting yield accrual.';
+            return 'Yield starts once your account is open. We open it as soon as staff approve your application and verify your identity.';
         }
 
         return null;

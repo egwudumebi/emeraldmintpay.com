@@ -125,7 +125,7 @@ class BookAlerts
     {
         $customer->notify(new BookAlert(
             'Identity check',
-            'Your identity check is waiting for staff. No identity document was collected.',
+            'Your identity details are with our team for review. We will let you know if we need anything else.',
         ));
 
         User::query()
@@ -143,7 +143,7 @@ class BookAlerts
     public function identityDecided(User $customer, IdentityStatus $status, ?string $note = null): void
     {
         $body = match ($status) {
-            IdentityStatus::Accepted => 'Staff accepted your identity check. No identity document was checked.',
+            IdentityStatus::Accepted => 'Staff verified your identity against your photo ID and selfie.',
             IdentityStatus::NeedsInformation => 'Staff need a correction on your identity check. '.$note,
             IdentityStatus::Declined => 'Staff declined your identity check. '.$note,
             default => 'Your identity check was updated.',
@@ -155,8 +155,8 @@ class BookAlerts
     public function leftSample(User $customer): void
     {
         $customer->notify(new BookAlert(
-            'Account clearance',
-            'Your account is now active for live operations.',
+            'Your account is open',
+            'Staff approved your application and verified your identity. Transfers, wires, ACH and cards are now available.',
         ));
     }
 

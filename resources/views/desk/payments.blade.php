@@ -29,7 +29,7 @@
                 <p class="font-medium">{{ $blocked }}</p>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-                <a href="{{ route('desk') }}" class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:border-desk-teal hover:text-desk-teal">View readiness →</a>
+                <a href="{{ route('desk.account-details') }}" class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:border-desk-teal hover:text-desk-teal">Check status →</a>
                 <button type="button" data-dismiss class="inline-flex size-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-amber-100/80 hover:text-slate-700" aria-label="Dismiss notification">
                     @include('partials.desk.icon', ['name' => 'close'])
                 </button>
@@ -54,7 +54,6 @@
         <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
             <div class="flex items-center justify-between">
                 <p class="text-xs font-bold tracking-[0.14em] text-slate-400 uppercase">Partner hold</p>
-                <p class="text-xs font-bold tracking-[0.14em] text-slate-400 uppercase">In Transit</p>
                 <span class="inline-flex size-8 items-center justify-center rounded-xl bg-emerald-50 text-desk-teal">
                     @include('partials.desk.icon', ['name' => 'transfer'])
                 </span>
@@ -66,17 +65,14 @@
             </div>
             @if ($partnerHold && bccomp((string) $partnerHold->amount, '0', 8) === 1)
                 <p class="mt-1 text-xs text-slate-500">{{ $partnerHold->formattedAmount() }} USD is in Partner hold. It is still on this book.</p>
-                <p class="mt-1 text-xs text-slate-500">{{ $partnerHold->formattedAmount() }} USD is in Partner hold.</p>
             @else
                 <p class="mt-1 text-xs text-slate-500">{{ $preparedCount }} prepared {{ \Illuminate\Support\Str::plural('instruction', $preparedCount) }} on book</p>
-                <p class="mt-1 text-xs text-slate-500">{{ $preparedCount }} pending {{ \Illuminate\Support\Str::plural('transfer', $preparedCount) }}</p>
             @endif
         </div>
 
         <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
             <div class="flex items-center justify-between">
                 <p class="text-xs font-bold tracking-[0.14em] text-slate-400 uppercase">Dual-control queue</p>
-                <p class="text-xs font-bold tracking-[0.14em] text-slate-400 uppercase">Approvals</p>
                 <span class="inline-flex size-8 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
                     @include('partials.desk.icon', ['name' => 'shield'])
                 </span>
@@ -84,10 +80,8 @@
             <div class="mt-3 flex items-baseline gap-2">
                 <p class="text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">{{ $incoming->count() }}</p>
                 <span class="text-xs font-semibold text-slate-500">waiting for approval</span>
-                <span class="text-xs font-semibold text-slate-500">pending</span>
             </div>
             <p class="mt-1 text-xs text-slate-500">Sends ≥ $5,000.00 require a second person</p>
-            <p class="mt-1 text-xs text-slate-500">≥ $5,000 requires sign-off</p>
         </div>
     </div>
 
@@ -174,13 +168,11 @@
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h2 class="text-base font-bold text-slate-900">{{ $tab === 'local' ? 'Local transfer (ACH)' : 'International transfer (Wire)' }}</h2>
-                                    <h2 class="text-base font-bold text-slate-900">{{ $tab === 'local' ? 'ACH Transfer' : 'Wire Transfer' }}</h2>
                                     <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-desk-teal ring-1 ring-emerald-200/80">
                                         {{ $tab === 'local' ? 'Nacha ACH' : 'Fedwire / SWIFT' }}
-                                        {{ $tab === 'local' ? 'NACHA ACH' : 'Fedwire / SWIFT' }}
                                     </span>
                                 </div>
-                                <p class="mt-1 text-xs text-slate-500">{{ $tab === 'local' ? 'Prepare an ACH instruction for our clearing partner bank.' : 'Prepare a wire instruction for our clearing partner bank.' }}</p>
+                                <p class="mt-1 text-xs text-slate-500">{{ $tab === 'local' ? 'Prepare an ACH instruction. Payments clear through Column N.A.' : 'Prepare a wire instruction for our clearing partner bank.' }}</p>
                                 <p class="mt-1 text-xs text-slate-500">{{ $tab === 'local' ? 'Domestic US bank transfer' : 'Domestic & international wire' }}</p>
                             </div>
                         </div>

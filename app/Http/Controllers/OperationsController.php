@@ -28,6 +28,7 @@ use App\Models\PreviewCard;
 use App\Models\SanctionsScreening;
 use App\Models\User;
 use App\ScreeningStatus;
+use App\Services\AccountDetails\AccountDetailsIssuer;
 use App\Services\AuditLog;
 use App\Services\BookAlerts;
 use App\Services\CryptoWalletPool;
@@ -85,16 +86,22 @@ class OperationsController extends Controller
         ]);
     }
 
-    public function users(): View
+    public function users(Request $request): View
     {
         $staff = auth()->user();
+        $selected = $request->filled('user')
+            ? User::query()->with(['accountApplication.reviewer', 'identityCheck.reviewer', 'holdings', 'accountDetail'])->find($request->integer('user'))
+            : null;
 
         return view('operations.users', [
-            'accounts' => User::query()->with(['accountApplication', 'identityCheck', 'holdings'])->orderBy('name')->get(),
+            'accounts' => User::query()->with(['accountApplication', 'identityCheck'])->orderBy('name')->get(),
+            'selected' => $selected,
             'totalUsers' => User::count(),
             'totalClients' => User::where('staff', false)->count(),
             'totalStaff' => User::where('staff', true)->count(),
             'totalFrozen' => User::whereNotNull('frozen_at')->count(),
+            'pendingApplications' => AccountApplication::where('status', ApplicationStatus::Pending)->count(),
+            'pendingIdentity' => IdentityCheck::where('status', IdentityStatus::Submitted)->count(),
             'canOperate' => $staff instanceof User && $staff->allows(StaffLane::Operate),
             'canReview' => $staff instanceof User && $staff->allows(StaffLane::Review),
         ]);
@@ -364,9 +371,15 @@ class OperationsController extends Controller
             ->with('status', "Successfully credited {$amount} {$currency} to {$account->name}.");
     }
 
-    public function approve(Request $request, AccountApplication $application, BookAlerts $alerts, AuditLog $audit): RedirectResponse
+    public function approve(Request $request, AccountApplication $application, BookAlerts $alerts, AuditLog $audit, AccountDetailsIssuer $issuer): RedirectResponse
     {
-        return $this->review($request, $application, ApplicationStatus::Approved, $alerts, $audit);
+        $response = $this->review($request, $application, ApplicationStatus::Approved, $alerts, $audit);
+
+        if ($application->user instanceof User) {
+            $issuer->issueIfEligible($application->user);
+        }
+
+        return $response;
     }
 
     public function decline(Request $request, AccountApplication $application, BookAlerts $alerts, AuditLog $audit): RedirectResponse
@@ -374,9 +387,15 @@ class OperationsController extends Controller
         return $this->review($request, $application, ApplicationStatus::Declined, $alerts, $audit);
     }
 
-    public function acceptIdentity(Request $request, IdentityCheck $identityCheck, BookAlerts $alerts, AuditLog $audit): RedirectResponse
+    public function acceptIdentity(Request $request, IdentityCheck $identityCheck, BookAlerts $alerts, AuditLog $audit, AccountDetailsIssuer $issuer): RedirectResponse
     {
-        return $this->reviewIdentity($request, $identityCheck, IdentityStatus::Accepted, null, $alerts, $audit);
+        $response = $this->reviewIdentity($request, $identityCheck, IdentityStatus::Accepted, null, $alerts, $audit);
+
+        if ($identityCheck->user instanceof User) {
+            $issuer->issueIfEligible($identityCheck->user);
+        }
+
+        return $response;
     }
 
     public function questionIdentity(IdentityNoteRequest $request, IdentityCheck $identityCheck, BookAlerts $alerts, AuditLog $audit): RedirectResponse
@@ -415,8 +434,7 @@ class OperationsController extends Controller
         $alerts->bookFrozen($account, true);
         $audit->record($staff, $account, AuditAction::BookFrozen, 'Froze the account for '.$account->name.'.');
 
-        return redirect()
-            ->route('operations')
+        return $this->afterReview($request, $account->id)
             ->with('status', 'Froze the account for '.$account->name.'.');
     }
 
@@ -431,9 +449,9 @@ class OperationsController extends Controller
         $account->forceFill(['frozen_at' => null])->save();
         $alerts->bookFrozen($account, false);
         $audit->record($staff, $account, AuditAction::BookUnfrozen, 'Reopened the account for '.$account->name.'.');
+        $this->openIfCleared($account, $alerts, $audit);
 
-        return redirect()
-            ->route('operations')
+        return $this->afterReview($request, $account->id)
             ->with('status', 'Reopened the account for '.$account->name.'.');
     }
 
@@ -531,6 +549,7 @@ class OperationsController extends Controller
 
         if ($customer instanceof User) {
             $alerts->identityDecided($customer, $status, $note);
+            $this->openIfCleared($customer, $alerts, $audit);
         }
 
         $audit->record(
@@ -544,9 +563,19 @@ class OperationsController extends Controller
             'Updated the identity check for '.($customer->name ?? 'that account').'.',
         );
 
-        return redirect()
-            ->route('operations')
+        return $this->afterReview($request, $identityCheck->user_id)
             ->with('status', 'Updated the identity check for '.($customer->name ?? 'that account').'.');
+    }
+
+    /**
+     * The second staff decision (application or identity) opens the account; the customer has nothing to press.
+     */
+    private function openIfCleared(User $customer, BookAlerts $alerts, AuditLog $audit): void
+    {
+        if ($customer->activateIfCleared()) {
+            $alerts->leftSample($customer);
+            $audit->record($customer, $customer, AuditAction::SampleLeft, 'Account opened for live operations after staff approval.');
+        }
     }
 
     private function review(Request $request, AccountApplication $application, ApplicationStatus $status, BookAlerts $alerts, AuditLog $audit): RedirectResponse
@@ -572,6 +601,7 @@ class OperationsController extends Controller
         if ($customer instanceof User) {
             $alerts->applicationReviewed($customer, $status);
             Mail::to($customer->email)->send(new AccountStatusMail($customer, $status));
+            $this->openIfCleared($customer, $alerts, $audit);
         }
 
         $decision = $status === ApplicationStatus::Approved ? 'Accepted' : 'Declined';
@@ -583,8 +613,7 @@ class OperationsController extends Controller
             $summary,
         );
 
-        return redirect()
-            ->route('operations')
+        return $this->afterReview($request, $application->user_id)
             ->with('status', $summary);
     }
 
@@ -658,6 +687,18 @@ class OperationsController extends Controller
         return redirect()
             ->route('operations')
             ->with('status', $summary);
+    }
+
+    /**
+     * Send the reviewer back to the user directory when the action came from it.
+     */
+    private function afterReview(Request $request, ?int $userId): RedirectResponse
+    {
+        if ($request->input('return_to') === 'users') {
+            return redirect()->route('operations.users', array_filter(['user' => $userId]));
+        }
+
+        return redirect()->route('operations');
     }
 
     private function lane(Request $request, StaffLane $lane): User

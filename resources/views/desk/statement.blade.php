@@ -5,20 +5,10 @@
 @section('content')
 <x-desk-page title="{{ $label }}" lede="Official statement summarizing the account book for {{ $accountName }} ({{ $entityLabel }}). Select a monthly cycle or custom date range to view, download, or email your statement.">
     @if (session('statement_status'))
-        <div data-dismissible class="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-sm font-semibold text-desk-teal shadow-2xs">
-            <span>{{ session('statement_status') }}</span>
-            <button type="button" data-dismiss class="inline-flex size-7 items-center justify-center rounded-lg text-desk-teal/70 transition hover:bg-emerald-100 hover:text-desk-teal" aria-label="Dismiss notification">
-                @include('partials.desk.icon', ['name' => 'close', 'class' => 'size-4'])
-            </button>
-        </div>
+        <x-alert type="success" theme="light" :messages="[session('statement_status')]" />
     @endif
     @if ($errors->any())
-        <div data-dismissible class="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 shadow-2xs">
-            <span>{{ $errors->first() }}</span>
-            <button type="button" data-dismiss class="inline-flex size-7 items-center justify-center rounded-lg text-red-500 transition hover:bg-red-100" aria-label="Dismiss error">
-                @include('partials.desk.icon', ['name' => 'close', 'class' => 'size-4'])
-            </button>
-        </div>
+        <x-alert type="error" theme="light" :messages="[$errors->first()]" />
     @endif
 
     {{-- Top Statement Header & Date-Ranged Email / Download Composer --}}

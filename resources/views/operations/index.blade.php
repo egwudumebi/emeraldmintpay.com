@@ -383,7 +383,7 @@
                         </span>
                         <div>
                             <h2 id="identity-heading" class="text-base font-extrabold text-slate-900">Identity &amp; Biometric Checks</h2>
-                            <p class="text-xs text-slate-500">Government ID &amp; 3D face liveness dossiers</p>
+                            <p class="text-xs text-slate-500">Application details, photo ID and selfie</p>
                         </div>
                     </div>
                     <span class="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-bold text-sky-800 ring-1 ring-sky-200">
@@ -411,7 +411,7 @@
                                         </p>
                                     </div>
                                     <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 uppercase">
-                                        {{ $check->liveness_verified ? '3D Biometrics OK' : 'Pending Verification' }}
+                                        {{ filled($check->selfie_path) ? 'Selfie on file' : 'Details only' }}
                                     </span>
                                 </div>
 
@@ -419,8 +419,11 @@
                                     @if ($check->date_of_birth)
                                         <p class="text-slate-600">Date of Birth: <strong class="text-slate-900">Born {{ $check->date_of_birth->format('M j, Y') }}</strong></p>
                                     @endif
+                                    @if (filled($check->business_structure))
+                                        <p class="text-slate-600">Business Structure: <strong class="text-slate-900">{{ \App\BusinessStructure::tryFrom($check->business_structure)?->label() ?? $check->business_structure }}</strong></p>
+                                    @endif
                                     @if (filled($check->registration_number))
-                                        <p class="text-slate-600">Company Registration: <strong class="font-mono text-slate-900">{{ $check->registration_number }}</strong></p>
+                                        <p class="text-slate-600">EIN / Registration: <strong class="font-mono text-slate-900">{{ $check->registration_number }}</strong></p>
                                     @endif
                                     @if (!empty($check->owners))
                                         <p class="text-slate-600">Beneficial Owners:
@@ -430,16 +433,37 @@
                                         </p>
                                     @endif
                                     @if (filled($check->document_type))
-                                        <p class="text-slate-600">Document Type: <span class="font-mono text-slate-900">{{ $check->document_type }}</span></p>
+                                        <p class="text-slate-600">Document: <span class="font-mono text-slate-900">{{ $check->document_type }}{{ $check->document_number ? ' · '.$check->document_number : '' }}</span>@if ($check->document_expires_at) <span class="text-slate-500">(expires {{ $check->document_expires_at->format('M j, Y') }})</span>@endif</p>
                                     @endif
-                                    @if (filled($check->tax_id))
-                                        <p class="text-slate-600">Tax ID: <span class="font-mono text-slate-900">{{ $check->tax_id }}</span></p>
+                                    @if (filled($check->nationality))
+                                        <p class="text-slate-600">Nationality: <strong class="text-slate-900">{{ $check->nationality }}</strong>@if ($check->occupation) · Occupation: <strong class="text-slate-900">{{ $check->occupation }}</strong>@endif</p>
                                     @endif
-                                    @if (filled($check->residential_address))
-                                        <p class="text-slate-600">Address: <span class="text-slate-800">{{ $check->residential_address }}</span></p>
+                                    @if ($check->employment_status)
+                                        <p class="text-slate-600">Employment: <strong class="text-slate-900">{{ $check->employment_status->label() }}</strong>@if ($check->expected_monthly_activity) · Expected monthly activity: <strong class="text-slate-900">{{ $check->expected_monthly_activity->label() }}</strong>@endif</p>
                                     @endif
-                                    @if (filled($check->notes))
-                                        <p class="text-amber-800 bg-amber-50 rounded-lg p-2 mt-1">Note: {{ $check->notes }}</p>
+                                    @if (! empty($check->source_of_funds))
+                                        <p class="text-slate-600">Source of funds: <strong class="text-slate-900">{{ collect($check->source_of_funds)->map(fn (string $source): string => \App\SourceOfFunds::tryFrom($source)?->label() ?? $source)->implode(', ') }}</strong></p>
+                                    @endif
+                                    @if ($check->maskedTaxId())
+                                        <p class="text-slate-600">{{ strtoupper((string) $check->tax_id_type) === 'FOREIGN' ? 'Foreign tax ID' : strtoupper((string) $check->tax_id_type) }}: <span class="font-mono text-slate-900">{{ $check->maskedTaxId() }}</span>@if ($check->tax_certified_at) <span class="text-slate-500">· W-9 certified {{ $check->tax_certified_at->format('M j, Y') }}</span>@endif</p>
+                                    @endif
+                                    @if (blank($check->document_path))
+                                        <p class="text-slate-600">ID document: <span class="text-slate-500">Not requested. Use "Question" to ask for one if the details cannot be confirmed.</span></p>
+                                    @endif
+                                    @if (filled($check->address_line))
+                                        <p class="text-slate-600">Address: <span class="text-slate-800">{{ implode(', ', array_filter([$check->address_line, $check->address_line_2, $check->city, $check->state, $check->postal_code, $check->country])) }}</span></p>
+                                    @endif
+                                    @if ($check->user?->phone)
+                                        <p class="text-slate-600">Phone: <span class="font-mono text-slate-900">{{ $check->user->phone }}</span></p>
+                                    @endif
+                                    @if (filled($check->document_path) && $canReview)
+                                        <p><a href="{{ route('operations.identity.document', $check) }}" target="_blank" rel="noopener" class="font-bold text-emerald-700 hover:underline">View uploaded ID document →</a></p>
+                                    @endif
+                                    @if (filled($check->selfie_path) && $canReview)
+                                        <p><a href="{{ route('operations.identity.selfie', $check) }}" target="_blank" rel="noopener" class="font-bold text-emerald-700 hover:underline">View selfie →</a></p>
+                                    @endif
+                                    @if (filled($check->staff_note))
+                                        <p class="text-amber-800 bg-amber-50 rounded-lg p-2 mt-1">Note: {{ $check->staff_note }}</p>
                                     @endif
                                 </div>
 
@@ -454,7 +478,7 @@
 
                                         <form method="POST" action="{{ route('operations.identity.question', $check) }}" class="flex items-center gap-1.5">
                                             @csrf
-                                            <input name="notes" placeholder="Clarification note..." class="h-9 w-44 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-amber-400">
+                                            <input name="note" required maxlength="500" placeholder="Clarification note..." class="h-9 w-44 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-amber-400">
                                             <button type="submit" class="inline-flex h-9 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-800 transition hover:bg-amber-100">
                                                 Question
                                             </button>
@@ -462,7 +486,7 @@
 
                                         <form method="POST" action="{{ route('operations.identity.decline', $check) }}" class="flex items-center gap-1.5">
                                             @csrf
-                                            <input name="notes" placeholder="Decline reason..." class="h-9 w-44 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-red-400">
+                                            <input name="note" required maxlength="500" placeholder="Decline reason..." class="h-9 w-44 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-red-400">
                                             <button type="submit" class="inline-flex h-9 items-center justify-center rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100">
                                                 Decline
                                             </button>

@@ -2,10 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\CorporateEntity;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class LoginRequest extends FormRequest
 {
@@ -22,7 +20,6 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'max:255'],
-            'entity' => ['required', Rule::enum(CorporateEntity::class)],
         ];
     }
 
@@ -35,7 +32,6 @@ class LoginRequest extends FormRequest
             'email.required' => 'Enter the email on the account.',
             'password.required' => 'Enter your password.',
             'password.min' => 'Use at least 8 characters.',
-            'entity.required' => 'Choose a corporate entity.',
         ];
     }
 }

@@ -5,22 +5,26 @@ namespace App;
 enum CorporateEntity: string
 {
     case Personal = 'personal';
-    case Treasury = 'treasury';
-    case FamilyOffice = 'family-office';
-    case Institutional = 'institutional';
+    case Business = 'business';
 
     public function isOrganization(): bool
     {
-        return $this !== self::Personal;
+        return $this === self::Business;
     }
 
     public function label(): string
     {
         return match ($this) {
-            self::Personal => 'Personal client',
-            self::Treasury => 'Corporate treasury',
-            self::FamilyOffice => 'Family office',
-            self::Institutional => 'Institutional',
+            self::Personal => 'Personal',
+            self::Business => 'Business',
+        };
+    }
+
+    public function hint(): string
+    {
+        return match ($this) {
+            self::Personal => 'For you as an individual',
+            self::Business => 'For a company, LLC or sole proprietor',
         };
     }
 

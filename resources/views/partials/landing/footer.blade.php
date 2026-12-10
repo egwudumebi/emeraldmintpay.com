@@ -3,7 +3,7 @@
         <div class="sm:col-span-2 lg:col-span-1">
             <p class="text-[11px] font-semibold tracking-[0.18em] text-[#1c1c1a]/45 uppercase">Stay up to date</p>
             <h2 class="mt-3 max-w-sm text-3xl leading-[1.05] font-extrabold tracking-tight">
-                Sign up for email updates from Emerald Mint Bank
+                Sign up for email updates from Emerald Mint
             </h2>
             <form class="mt-6 flex max-w-md flex-col gap-3 sm:flex-row sm:items-center" method="POST" action="{{ route('updates.store') }}">
                 @csrf
@@ -31,10 +31,10 @@
         <nav aria-label="Core products">
             <h2 class="text-[11px] font-semibold tracking-[0.18em] text-[#1c1c1a]/45 uppercase">Core Products</h2>
             <ul class="mt-4 flex flex-col gap-3 text-sm font-medium">
-                <li><a href="{{ route('banking') }}" class="transition hover:text-[#0b8f5b]">USD Checking</a></li>
-                <li><a href="{{ route('yields') }}" class="transition hover:text-[#0b8f5b]">Crypto Yields</a></li>
-                <li><a href="{{ route('convert') }}" class="transition hover:text-[#0b8f5b]">Spot Swaps</a></li>
-                <li><a href="{{ route('cards') }}" class="transition hover:text-[#0b8f5b]">Corporate Cards</a></li>
+                <li><a href="{{ route('banking') }}" class="transition hover:text-[#0b8f5b]">Personal Accounts</a></li>
+                <li><a href="{{ route('home') }}#rates" class="transition hover:text-[#0b8f5b]">Exchange Rates</a></li>
+                <li><a href="{{ route('legal.fees') }}" class="transition hover:text-[#0b8f5b]">Transfers &amp; Fees</a></li>
+                <li><a href="{{ route('cards') }}" class="transition hover:text-[#0b8f5b]">Cards</a></li>
             </ul>
         </nav>
 
@@ -42,7 +42,6 @@
             <h2 class="text-[11px] font-semibold tracking-[0.18em] text-[#1c1c1a]/45 uppercase">Safety &amp; Resources</h2>
             <ul class="mt-4 flex flex-col gap-3 text-sm font-medium">
                 <li><a href="{{ route('security') }}" class="transition hover:text-[#0b8f5b]">Security Center</a></li>
-                <li><a href="{{ route('whitepaper') }}" class="transition hover:text-[#0b8f5b]">Whitepaper</a></li>
                 <li><a href="{{ route('developers') }}" class="transition hover:text-[#0b8f5b]">API Docs</a></li>
                 <li><a href="{{ route('status') }}" class="transition hover:text-[#0b8f5b]">Live Status</a></li>
             </ul>
@@ -63,7 +62,7 @@
         <div class="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-6 text-xs text-[#1c1c1a]/50 sm:flex-row sm:items-center sm:justify-between lg:px-8">
             <div class="max-w-3xl space-y-2 leading-relaxed">
                 <p>&copy; {{ now()->year }} Emerald Mint Pay. All rights reserved.</p>
-                <p>Digital assets are volatile and can lose value. Emerald Mint Pay is a financial technology platform, not a bank. Balances are not bank deposits and are not FDIC insured. Crypto services are subject to market risk.</p>
+                <p>{{ \App\BankPartner::disclosure() }} {{ \App\BankPartner::digitalAssetNotice() }} Exchange rates shown are mid-market and for information only.</p>
             </div>
             <div class="flex items-center gap-4">
                 <a href="{{ route('company') }}" class="transition hover:text-[#1c1c1a]" aria-label="Emerald Mint on X">
@@ -83,7 +82,7 @@
 
     <div class="h-[clamp(5.75rem,15vw,11.5rem)] overflow-hidden">
         <p class="text-[clamp(8.75rem,24vw,20rem)] leading-[0.74] font-extrabold tracking-[-0.065em] whitespace-nowrap text-white lowercase select-none">
-            Emerald Mint Bank
+            Emerald Mint
         </p>
     </div>
 </footer>

@@ -17,8 +17,8 @@ class TransferApprovalTest extends TestCase
 
     public function test_the_policy_lets_a_colleague_decide_and_hides_other_entities(): void
     {
-        $requester = User::factory()->create(['entity' => CorporateEntity::Treasury]);
-        $colleague = User::factory()->create(['entity' => CorporateEntity::Treasury]);
+        $requester = User::factory()->create(['entity' => CorporateEntity::Business]);
+        $colleague = User::factory()->create(['entity' => CorporateEntity::Business]);
         $outsider = User::factory()->create(['entity' => CorporateEntity::Personal]);
         $approval = TransferApproval::factory()->for($requester, 'requester')->create();
         $policy = new TransferApprovalPolicy;
@@ -42,7 +42,7 @@ class TransferApprovalTest extends TestCase
 
     public function test_a_large_move_waits_without_changing_the_book(): void
     {
-        $requester = $this->openBook(CorporateEntity::Treasury, 'Ada Treasury');
+        $requester = $this->openBook(CorporateEntity::Business, 'Ada Treasury');
 
         $response = $this->actingAs($requester)->post(route('desk.transfer'), [
             'from' => 'operating',
@@ -65,8 +65,8 @@ class TransferApprovalTest extends TestCase
 
     public function test_a_colleague_can_approve_a_large_move(): void
     {
-        $requester = $this->openBook(CorporateEntity::Treasury, 'Ada Treasury');
-        $colleague = User::factory()->create(['entity' => CorporateEntity::Treasury, 'name' => 'Bea Treasury']);
+        $requester = $this->openBook(CorporateEntity::Business, 'Ada Treasury');
+        $colleague = User::factory()->create(['entity' => CorporateEntity::Business, 'name' => 'Bea Treasury']);
         $approval = $this->requestMove($requester, '5000');
 
         $desk = $this->actingAs($colleague)->get(route('desk'));
@@ -96,7 +96,7 @@ class TransferApprovalTest extends TestCase
 
     public function test_the_requester_cannot_approve_their_own_move(): void
     {
-        $requester = $this->openBook(CorporateEntity::Treasury, 'Ada Treasury');
+        $requester = $this->openBook(CorporateEntity::Business, 'Ada Treasury');
         $approval = $this->requestMove($requester, '5000');
 
         $response = $this->actingAs($requester)->post(route('desk.approvals.approve', $approval));
@@ -111,7 +111,7 @@ class TransferApprovalTest extends TestCase
 
     public function test_another_entity_cannot_see_the_approval(): void
     {
-        $requester = $this->openBook(CorporateEntity::Treasury, 'Ada Treasury');
+        $requester = $this->openBook(CorporateEntity::Business, 'Ada Treasury');
         $outsider = User::factory()->create(['entity' => CorporateEntity::Personal]);
         $approval = $this->requestMove($requester, '5000');
 
@@ -123,7 +123,7 @@ class TransferApprovalTest extends TestCase
 
     public function test_a_guest_is_sent_to_sign_in(): void
     {
-        $requester = $this->openBook(CorporateEntity::Treasury, 'Ada Treasury');
+        $requester = $this->openBook(CorporateEntity::Business, 'Ada Treasury');
         $approval = $this->requestMove($requester, '5000');
 
         auth()->logout();
@@ -135,8 +135,8 @@ class TransferApprovalTest extends TestCase
 
     public function test_a_colleague_can_decline_a_large_move(): void
     {
-        $requester = $this->openBook(CorporateEntity::FamilyOffice, 'Ada Office');
-        $colleague = User::factory()->create(['entity' => CorporateEntity::FamilyOffice]);
+        $requester = $this->openBook(CorporateEntity::Business, 'Ada Office');
+        $colleague = User::factory()->create(['entity' => CorporateEntity::Business]);
         $approval = $this->requestMove($requester, '5000');
 
         $response = $this->actingAs($colleague)->post(route('desk.approvals.decline', $approval));
@@ -154,7 +154,7 @@ class TransferApprovalTest extends TestCase
 
     public function test_the_requester_can_cancel_a_waiting_move(): void
     {
-        $requester = $this->openBook(CorporateEntity::Treasury, 'Ada Treasury');
+        $requester = $this->openBook(CorporateEntity::Business, 'Ada Treasury');
         $approval = $this->requestMove($requester, '5000');
 
         $desk = $this->actingAs($requester)->get(route('desk'));
@@ -175,8 +175,8 @@ class TransferApprovalTest extends TestCase
 
     public function test_approval_fails_when_the_account_no_longer_covers_the_move(): void
     {
-        $requester = $this->openBook(CorporateEntity::Treasury, 'Ada Treasury');
-        $colleague = User::factory()->create(['entity' => CorporateEntity::Treasury]);
+        $requester = $this->openBook(CorporateEntity::Business, 'Ada Treasury');
+        $colleague = User::factory()->create(['entity' => CorporateEntity::Business]);
         $first = $this->requestMove($requester, '10000');
         $second = $this->requestMove($requester, '10000');
 

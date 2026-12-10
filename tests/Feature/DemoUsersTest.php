@@ -15,7 +15,7 @@ class DemoUsersTest extends TestCase
     {
         $this->seed();
 
-        $ada = $this->signIn('ada.treasury@emeraldmint.test', 'treasury');
+        $ada = $this->signIn('ada.treasury@emeraldmint.test', 'business');
         $desk = $this->actingAs($ada)->get(route('desk'));
         $desk->assertOk();
         $desk->assertSee('Your book');
@@ -33,7 +33,7 @@ class DemoUsersTest extends TestCase
         $this->assertNotNull($nia->live_cleared_at);
         $this->assertTrue($nia->hasAcceptedCurrentTerms());
 
-        $mina = $this->signIn('mina.admin@emeraldmint.test', 'institutional');
+        $mina = $this->signIn('mina.admin@emeraldmint.test', 'business');
         $this->assertSame(StaffRole::Admin, $mina->staff_role);
         $operations = $this->actingAs($mina)->get(route('operations'));
         $operations->assertOk();

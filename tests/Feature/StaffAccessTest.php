@@ -136,7 +136,7 @@ class StaffAccessTest extends TestCase
 
         $page = $this->get(route('security'));
         $page->assertOk();
-        $page->assertSee('Bank-Grade Encryption');
+        $page->assertSee('Encryption at rest');
         $page->assertSee('Audit lines are encrypted with the application key.');
     }
 
@@ -145,13 +145,12 @@ class StaffAccessTest extends TestCase
         $admin = User::factory()->staff()->create([
             'email' => 'admin.login@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => CorporateEntity::Institutional,
+            'entity' => CorporateEntity::Business,
         ]);
 
         $response = $this->from(route('login'))->post(route('login.store'), [
             'email' => 'admin.login@emeraldmint.test',
             'password' => 'preview-pass',
-            'entity' => 'institutional',
         ]);
 
         $response->assertRedirect(route('operations'));
@@ -160,12 +159,12 @@ class StaffAccessTest extends TestCase
 
     private function liveBook(): User
     {
-        $this->post(route('register.store'), [
+        $this->post(route('register.store'), $this->registrationDetails([
             'email' => 'ada.screen@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => 'personal',
-        ])->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', 'ada.screen@emeraldmint.test')->first();
         $this->assertInstanceOf(User::class, $user);

@@ -11,9 +11,7 @@
     @if (! $shouldOpenCardModal)
         @include('partials.desk.flash')
     @elseif (session('status'))
-        <div class="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-sm font-semibold text-emerald-900 shadow-xs" data-dismissible>
-            <span>{{ session('status') }}</span>
-        </div>
+        <x-alert type="success" theme="light" :messages="[session('status')]" />
     @endif
 
     @php
@@ -39,7 +37,7 @@
                 </span>
                 <p class="font-medium">{{ $blocked }}</p>
             </div>
-            <a href="{{ route('desk') }}" class="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:border-desk-teal hover:text-desk-teal">View readiness →</a>
+            <a href="{{ route('desk.account-details') }}" class="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:border-desk-teal hover:text-desk-teal">Check status →</a>
         </div>
     @endif
 

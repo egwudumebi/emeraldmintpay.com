@@ -40,7 +40,7 @@ class TermsAcceptanceTest extends TestCase
 
         $page = $this->actingAs($user)->get(route('desk.agreements'));
         $page->assertOk();
-        $page->assertSee('Accept and open the book');
+        $page->assertSee('I agree and continue');
         $page->assertSee(LegalPack::VERSION);
         $page->assertSee(route('legal.terms'), false);
         $page->assertSee(route('legal.privacy'), false);
@@ -149,7 +149,7 @@ class TermsAcceptanceTest extends TestCase
         $privacy = $this->get(route('legal.privacy'));
         $privacy->assertOk();
         $privacy->assertSee('password hash');
-        $privacy->assertSee('full card number are not stored');
+        $privacy->assertSee('full card number is not stored');
         $privacy->assertDontSee('are not written to a user record');
 
         $fees = $this->get(route('legal.fees'));
@@ -170,17 +170,23 @@ class TermsAcceptanceTest extends TestCase
         }
     }
 
+    /**
+     * An account opened before the current agreements: the application accepts
+     * them, so the acceptance is cleared to stand for an older version's holder.
+     */
     private function openAccount(): User
     {
-        $this->post(route('register.store'), [
+        $this->post(route('register.store'), $this->registrationDetails([
             'email' => 'ada.terms@emeraldmint.test',
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => 'personal',
-        ])->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', 'ada.terms@emeraldmint.test')->first();
         $this->assertInstanceOf(User::class, $user);
+        $this->assertTrue($user->hasAcceptedCurrentTerms());
+        $user->termsAcceptances()->delete();
         $user->markEmailAsVerified();
 
         return $user;

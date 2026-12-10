@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\ApplicationStatus;
 use App\CorporateEntity;
 use App\Models\User;
 use App\Services\PreviewLedger;
 use App\TicketStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class DeskAccountPagesTest extends TestCase
@@ -175,21 +177,62 @@ class DeskAccountPagesTest extends TestCase
         $response->assertSee('Audit');
     }
 
-    public function test_account_creation_accepts_a_four_digit_transaction_pin(): void
+    public function test_the_application_leaves_the_transaction_pin_for_the_dashboard_checklist(): void
     {
-        $this->post(route('register.store'), [
+        $this->post(route('register.store'), $this->registrationDetails([
             'email' => 'pinholder@emeraldmint.test',
-            'password' => 'preview-pass',
-            'password_confirmation' => 'preview-pass',
-            'entity' => 'personal',
             'transaction_pin' => '4826',
-        ])->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', 'pinholder@emeraldmint.test')->firstOrFail();
-        $storedTransferPin = DB::table('users')->where('id', $user->id)->value('transfer_pin');
+        $this->assertNull(DB::table('users')->where('id', $user->id)->value('transfer_pin'));
 
-        $this->assertIsString($storedTransferPin);
-        $this->assertTrue(password_verify('4826', $storedTransferPin));
+        $user->markEmailAsVerified();
+        $user->acceptCurrentTerms();
+
+        $desk = $this->actingAs($user)->get(route('desk'));
+        $desk->assertOk();
+        $desk->assertSee('Finish setting up your account');
+        $desk->assertSee('Identity review');
+        $desk->assertSee('In review');
+        $desk->assertSee('Set your transaction PIN');
+        $desk->assertSee(route('desk.identity'), false);
+        $desk->assertSee('Pending approval');
+        $desk->assertDontSee('Live Account');
+
+        $user->accountApplication->update(['status' => ApplicationStatus::Approved]);
+
+        $approved = $this->actingAs($user->fresh())->get(route('desk'));
+        $approved->assertSee('Live Account');
+        $approved->assertDontSee('Pending approval');
+    }
+
+    public function test_the_dashboard_prices_assets_in_dollars_and_values_each_balance(): void
+    {
+        Http::fake([
+            'api.coinbase.com/*' => Http::response(['data' => ['currency' => 'USD', 'rates' => [
+                'USD' => '1', 'EUR' => '0.8', 'GBP' => '0.75', 'JPY' => '150', 'CAD' => '1.4', 'CHF' => '0.9',
+                'AUD' => '1.5', 'CNY' => '7.2', 'NGN' => '1500', 'ZAR' => '18', 'AED' => '3.6725', 'INR' => '83',
+                'MXN' => '17', 'BTC' => '0.00001', 'ETH' => '0.0005', 'USDC' => '1',
+            ]]]),
+        ]);
+        $user = $this->openBook();
+
+        $desk = $this->actingAs($user)->get(route('desk'));
+
+        $desk->assertOk();
+        $desk->assertSee('Exchange rates');
+        $desk->assertSee('Live mid-market rates');
+        $desk->assertSeeInOrder(['EUR/USD', '1.2500']);
+        $desk->assertSeeInOrder(['USD/JPY', '150.00']);
+        $desk->assertSeeInOrder(['Bitcoin', '$100,000.00']);
+        $desk->assertSeeInOrder(['Ethereum', '$2,000.00']);
+        $desk->assertDontSee('$0.00001');
+        $desk->assertSee('Currency balances');
+        $desk->assertSeeInOrder(['0.25000000', '≈ $25,000.00']);
+        $desk->assertSeeInOrder(['4.000000', '≈ $8,000.00']);
+        $desk->assertSee('$38,000.00');
+        $desk->assertSee('Northvault Custody');
     }
 
     private function openBook(string $email = 'ada@emeraldmint.test'): User
@@ -197,7 +240,7 @@ class DeskAccountPagesTest extends TestCase
         $user = User::factory()->create([
             'email' => $email,
             'password' => 'preview-pass',
-            'entity' => CorporateEntity::Treasury,
+            'entity' => CorporateEntity::Business,
         ]);
         app(PreviewLedger::class)->open($user);
         $user->acceptCurrentTerms();

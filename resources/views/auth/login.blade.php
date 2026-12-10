@@ -5,7 +5,7 @@
 @section('content')
     <x-auth-card
         title="Sign in"
-        subtitle="Private client access for dollar accounts, yield, and the conversion desk."
+        subtitle="Sign in to manage your accounts, transfers and cards."
     >
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-5" novalidate>
             @csrf
@@ -32,18 +32,13 @@
                 autocomplete="current-password"
             />
 
-            <div>
-                <label for="entity" class="text-xs font-semibold tracking-[0.14em] text-silver/60 uppercase">Corporate entity</label>
-                <x-entity-picker :entities="$entities" :selected="old('entity')" :invalid="$errors->has('entity')" />
-            </div>
-
             <button type="submit" class="mt-1 h-12 rounded-full bg-mint text-sm font-semibold text-obsidian shadow-[0_10px_30px_rgba(0,255,171,0.22)] transition hover:bg-neon">
                 Sign in
             </button>
         </form>
 
         <p class="mt-6 text-sm text-silver/60">
-            New to the desk?
+            New to Emerald Mint?
             <a href="{{ route('register') }}" class="font-semibold text-mint hover:text-neon">Open an account</a>
         </p>
     </x-auth-card>

@@ -87,7 +87,7 @@ class CustodyQuoteController extends Controller
     private function blocked(User $user, string $from, string $to): ?string
     {
         if (! $user->hasLeftSampleBook()) {
-            return 'Activate live account clearance before settling a custody trade.';
+            return 'You can trade once your account is open. We open it as soon as staff approve your application and verify your identity.';
         }
 
         if (! CustodyPartner::holds($from) && ! CustodyPartner::holds($to)) {

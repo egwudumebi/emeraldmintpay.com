@@ -3,11 +3,11 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="description" content="Emerald Mint is a premium digital banking infrastructure for global USD asset management, instant crypto-fiat conversions, and elite yield portfolios.">
+        <meta name="description" content="Emerald Mint: personal account details, local and international transfers, and live exchange rates in one place.">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="theme-color" content="#042B1A">
 
-        <title>@yield('title', 'Emerald Mint Bank')</title>
+        <title>@yield('title', 'Emerald Mint')</title>
 
         <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
@@ -23,5 +23,6 @@
     <body class="overflow-x-clip bg-obsidian font-sans text-silver antialiased">
         @yield('content')
         @stack('scripts')
+        @include('partials.live-chat')
     </body>
 </html>

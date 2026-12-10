@@ -175,7 +175,7 @@ class SanctionsScreeningTest extends TestCase
 
         $page = $this->get(route('security'));
         $page->assertOk();
-        $page->assertSee('Bank-Grade Encryption');
+        $page->assertSee('Encryption at rest');
         $page->assertSee('The list is not a government list, and no screening service is contacted.');
     }
 
@@ -197,12 +197,12 @@ class SanctionsScreeningTest extends TestCase
 
     private function register(string $email): User
     {
-        $this->post(route('register.store'), [
+        $this->post(route('register.store'), $this->registrationDetails([
             'email' => $email,
             'password' => 'preview-pass',
             'password_confirmation' => 'preview-pass',
             'entity' => 'personal',
-        ])->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('verification.notice'));
 
         $user = User::query()->where('email', $email)->first();
         $this->assertInstanceOf(User::class, $user);

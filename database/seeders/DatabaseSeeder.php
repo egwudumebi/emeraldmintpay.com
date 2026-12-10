@@ -23,11 +23,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(PreviewLedger $ledger): void
     {
-        $ada = $this->user('Ada Treasury', 'ada.treasury@emeraldmint.test', CorporateEntity::Treasury);
+        $ada = $this->user('Ada Treasury', 'ada.treasury@emeraldmint.test', CorporateEntity::Business);
         $this->openBook($ledger, $ada);
         $this->application($ada, ApplicationStatus::Pending);
 
-        $bea = $this->user('Bea Treasury', 'bea.treasury@emeraldmint.test', CorporateEntity::Treasury);
+        $bea = $this->user('Bea Treasury', 'bea.treasury@emeraldmint.test', CorporateEntity::Business);
         $this->openBook($ledger, $bea);
         $this->application($bea, ApplicationStatus::Pending);
 
@@ -59,21 +59,21 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        $mina = $this->user('Mina Admin', 'mina.admin@emeraldmint.test', CorporateEntity::Institutional);
+        $mina = $this->user('Mina Admin', 'mina.admin@emeraldmint.test', CorporateEntity::Business);
         $this->openBook($ledger, $mina);
         $mina->forceFill([
             'staff' => true,
             'staff_role' => StaffRole::Admin,
         ])->save();
 
-        $rae = $this->user('Rae Review', 'rae.review@emeraldmint.test', CorporateEntity::Institutional);
+        $rae = $this->user('Rae Review', 'rae.review@emeraldmint.test', CorporateEntity::Business);
         $this->openBook($ledger, $rae);
         $rae->forceFill([
             'staff' => true,
             'staff_role' => StaffRole::Reviewer,
         ])->save();
 
-        $otto = $this->user('Otto Operate', 'otto.operate@emeraldmint.test', CorporateEntity::Institutional);
+        $otto = $this->user('Otto Operate', 'otto.operate@emeraldmint.test', CorporateEntity::Business);
         $this->openBook($ledger, $otto);
         $otto->forceFill([
             'staff' => true,

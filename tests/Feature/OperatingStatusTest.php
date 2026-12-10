@@ -22,7 +22,7 @@ class OperatingStatusTest extends TestCase
         $page->assertSee('Cards');
         $page->assertSee('No card network is contacted.');
         $page->assertSee('Transfers');
-        $page->assertSee('Cedar Clearing Bank');
+        $page->assertSee('Column N.A.');
         $page->assertSee('Checked');
         $page->assertDontSee('No profile is created');
         $page->assertDontSee('No balances are held');
@@ -39,7 +39,7 @@ class OperatingStatusTest extends TestCase
         $feed->assertJsonPath('components.2.state', 'Preview');
         $feed->assertJsonPath('components.3.key', 'transfers');
         $feed->assertJsonPath('components.3.state', 'Preview');
-        $feed->assertJsonPath('components.3.detail', 'Dollar moves stay on the book. Wires and ACH are prepared for Cedar Clearing Bank and are not sent.');
+        $feed->assertJsonPath('components.3.detail', 'Dollar moves stay on the book. Wires and ACH are prepared for Column N.A. and are not sent.');
 
         $banking = $this->get(route('banking'));
         $banking->assertOk();
