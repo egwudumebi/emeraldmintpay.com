@@ -85,7 +85,7 @@ class LegalDocuments
                     'heading' => 'About these terms',
                     'paragraphs' => [
                         'In these terms, "we", "us" and "Emerald Mint" mean Emerald Mint Pay, and "you" means the person or business that opens the account. Your "account" is the Emerald Mint Pay account and every balance held in it.',
-                        'Emerald Mint Pay is a financial technology platform, not a bank. Balances held with us are not bank deposits and are not insured by the FDIC or any other government agency.',
+                        BankPartner::disclosure().' Your U.S. dollar account is held at Column N.A. under its sponsor bank program. '.BankPartner::digitalAssetNotice(),
                         'These terms, together with our Privacy Policy and Fee Schedule, form the agreement between you and us. If they conflict, these terms apply.',
                     ],
                 ],

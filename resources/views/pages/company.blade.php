@@ -73,7 +73,7 @@
 
     <section class="mt-16 rounded-3xl border border-white/[0.07] bg-white/[0.02] p-6 sm:p-8" data-reveal>
         <h2 class="text-sm font-bold text-white">Where we are today</h2>
-        <p class="mt-2 text-sm leading-relaxed text-silver/65">Emerald Mint Pay is a financial technology platform, not a bank, and there is no deposit-taking bank behind this site today. The product is in preview: accounts, transfers and cards run inside the app while we work toward a licensed banking partner. When that partner is connected, we'll name them here.</p>
+        <p class="mt-2 text-sm leading-relaxed text-silver/65">{{ \App\BankPartner::disclosure() }} Customer dollar accounts are held at Column N.A. under its sponsor bank program. {{ \App\BankPartner::digitalAssetNotice() }}</p>
     </section>
 
     <x-site-cta title="Come along for the ride." body="Open an account and see what plain-words banking feels like.">

@@ -34,7 +34,7 @@ class SitePagesTest extends TestCase
 
         $response->assertOk();
         $response->assertSee($heading);
-        $response->assertSee('Emerald Mint Pay is a financial technology platform, not a bank.');
+        $response->assertSee('Emerald Mint is a financial technology company and is not an FDIC-insured bank. Banking services provided by Column N.A., Member FDIC.');
     }
 
     public function test_newsletter_preview_does_not_keep_the_address(): void

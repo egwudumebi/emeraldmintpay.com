@@ -172,7 +172,7 @@
                                         {{ $tab === 'local' ? 'Nacha ACH' : 'Fedwire / SWIFT' }}
                                     </span>
                                 </div>
-                                <p class="mt-1 text-xs text-slate-500">{{ $tab === 'local' ? 'Prepare an ACH instruction for our clearing partner bank.' : 'Prepare a wire instruction for our clearing partner bank.' }}</p>
+                                <p class="mt-1 text-xs text-slate-500">{{ $tab === 'local' ? 'Prepare an ACH instruction. Payments clear through Column N.A.' : 'Prepare a wire instruction for our clearing partner bank.' }}</p>
                                 <p class="mt-1 text-xs text-slate-500">{{ $tab === 'local' ? 'Domestic US bank transfer' : 'Domestic & international wire' }}</p>
                             </div>
                         </div>

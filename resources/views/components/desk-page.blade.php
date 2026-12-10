@@ -23,7 +23,7 @@
             </div>
             <footer class="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-5 text-xs text-slate-400">
                 <p>&copy; {{ now()->year }} Emerald Mint Pay. All rights reserved.</p>
-                <p class="text-slate-400/80">Emerald Mint Pay is a financial technology platform, not a bank.</p>
+                <p class="text-slate-400/80">{{ \App\BankPartner::disclosure() }}</p>
             </footer>
         </main>
     </div>

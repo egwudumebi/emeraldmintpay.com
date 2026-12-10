@@ -94,7 +94,7 @@
         <article class="min-w-0 rounded-xl border border-slate-200 bg-white px-6 py-8 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:px-10 sm:py-10 print:border-0 print:p-0 print:shadow-none">
             <div class="mb-8 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm leading-relaxed text-amber-900">
                 @include('partials.desk.icon', ['name' => 'help', 'class' => 'mt-0.5 size-5 text-amber-600'])
-                <p><strong class="font-semibold">Important:</strong> Emerald Mint Pay is a financial technology platform, not a bank. Balances are not bank deposits and are not FDIC insured.</p>
+                <p><strong class="font-semibold">Important:</strong> {{ \App\BankPartner::disclosure() }} {{ \App\BankPartner::digitalAssetNotice() }}</p>
             </div>
 
             @foreach ($document['sections'] as $section)

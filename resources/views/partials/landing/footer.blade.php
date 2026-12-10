@@ -62,7 +62,7 @@
         <div class="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-6 text-xs text-[#1c1c1a]/50 sm:flex-row sm:items-center sm:justify-between lg:px-8">
             <div class="max-w-3xl space-y-2 leading-relaxed">
                 <p>&copy; {{ now()->year }} Emerald Mint Pay. All rights reserved.</p>
-                <p>Emerald Mint Pay is a financial technology platform, not a bank. Balances are not bank deposits and are not FDIC insured. Exchange rates shown are mid-market and for information only.</p>
+                <p>{{ \App\BankPartner::disclosure() }} {{ \App\BankPartner::digitalAssetNotice() }} Exchange rates shown are mid-market and for information only.</p>
             </div>
             <div class="flex items-center gap-4">
                 <a href="{{ route('company') }}" class="transition hover:text-[#1c1c1a]" aria-label="Emerald Mint on X">

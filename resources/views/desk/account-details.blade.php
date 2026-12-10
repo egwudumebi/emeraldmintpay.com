@@ -58,7 +58,7 @@
                     <h3 class="text-sm font-extrabold text-slate-900">International wires</h3>
                     <p class="mt-1.5 text-xs leading-relaxed text-slate-600">Senders outside the US need the <strong>SWIFT / BIC</strong>, your account number, the bank name and address, and your name exactly as shown.</p>
                 </div>
-                <p class="px-1 text-[11px] leading-relaxed text-slate-400">Issued {{ $detail->issued_at?->format('M j, Y') }}. Emerald Mint Pay is a financial technology platform, not a bank.</p>
+                <p class="px-1 text-[11px] leading-relaxed text-slate-400">Issued {{ $detail->issued_at?->format('M j, Y') }}. {{ \App\BankPartner::disclosure() }}</p>
             </aside>
         </div>
     @else
@@ -79,7 +79,7 @@
                     'body' => 'We need to confirm who you are before we can issue an account number.',
                     'action' => ['Start verification', route('desk.identity')]],
                 $detail !== null => ['tone' => 'sky', 'icon' => 'bank', 'badge' => 'Being issued', 'title' => 'Your account details are being issued',
-                    'body' => 'You are approved. Our banking partner is opening your account, and your account number, routing numbers and SWIFT code will show here as soon as they are ready.',
+                    'body' => 'You are approved. Column N.A. is opening your account, and your account number, routing numbers and SWIFT code will show here as soon as they are ready.',
                     'action' => null],
                 default => ['tone' => 'amber', 'icon' => 'history', 'badge' => 'Pending approval', 'title' => 'Your account is being opened',
                     'body' => 'We are reviewing your application. Most reviews finish within one business day. As soon as you are approved, your account number and routing details will appear on this page.',
@@ -271,7 +271,7 @@
                     </ul>
                 </div>
 
-                <p class="px-1 text-[11px] leading-relaxed text-slate-400">Emerald Mint Pay is a financial technology platform, not a bank. Banking services are provided by our partner bank once your account is approved.</p>
+                <p class="px-1 text-[11px] leading-relaxed text-slate-400">{{ \App\BankPartner::disclosure() }}</p>
             </aside>
         </div>
     @endif

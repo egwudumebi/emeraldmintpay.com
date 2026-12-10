@@ -35,7 +35,7 @@
             <a href="{{ route('login') }}" class="inline-flex h-12 items-center justify-center rounded-xl border border-white/80 px-7 text-sm font-bold text-white transition hover:bg-white hover:text-obsidian">Log in</a>
         </div>
         <p class="mx-auto mt-10 max-w-3xl text-xs leading-relaxed text-silver/45">
-            Emerald Mint Pay is a financial technology platform, not a bank.
+            {{ \App\BankPartner::disclosure() }}
         </p>
     </div>
 </section>

@@ -27,7 +27,7 @@ class LandingPageTest extends TestCase
             'Everything your money needs.',
             'Your own account details',
             'Local &amp; international transfers',
-            'Emerald Mint Pay is a financial technology platform, not a bank.',
+            'Emerald Mint is a financial technology company and is not an FDIC-insured bank. Banking services provided by Column N.A., Member FDIC.',
         ], false);
         $response->assertSee(route('rates.currencies'), false);
     }

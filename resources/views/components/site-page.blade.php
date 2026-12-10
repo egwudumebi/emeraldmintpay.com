@@ -50,7 +50,7 @@
         <div class="relative mx-auto {{ $width }} px-6 pb-20 lg:px-8">
             {{ $slot }}
             <p class="mt-16 border-t border-white/[0.06] pt-6 text-xs leading-relaxed text-silver/45">
-                Emerald Mint Pay is a financial technology platform, not a bank.@if ($cryptoRisk) Crypto services are subject to market risk.@endif Pages on this site describe the preview and do not open an account or move funds.
+                {{ \App\BankPartner::disclosure() }}@if ($cryptoRisk) {{ \App\BankPartner::digitalAssetNotice() }} Crypto services are subject to market risk.@endif Pages on this site describe the preview and do not open an account or move funds.
             </p>
         </div>
     </main>

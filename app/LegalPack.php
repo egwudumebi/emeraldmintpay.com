@@ -4,7 +4,7 @@ namespace App;
 
 class LegalPack
 {
-    public const VERSION = '2026-10-25';
+    public const VERSION = '2026-12-10';
 
     /**
      * Illustrative schedule. Nothing is charged and nothing can be withdrawn.
