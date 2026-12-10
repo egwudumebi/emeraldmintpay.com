@@ -77,6 +77,8 @@ abstract class TestCase extends BaseTestCase
             'issuing_country' => 'Nigeria',
             'document_expires_at' => now()->addYears(5)->toDateString(),
             'document_file' => UploadedFile::fake()->create('passport.pdf', 120, 'application/pdf'),
+            'selfie_file' => UploadedFile::fake()->image('selfie.jpg', 640, 480),
+            'consent' => '1',
         ], $overrides);
     }
 }

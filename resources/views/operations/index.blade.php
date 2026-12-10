@@ -383,7 +383,7 @@
                         </span>
                         <div>
                             <h2 id="identity-heading" class="text-base font-extrabold text-slate-900">Identity &amp; Biometric Checks</h2>
-                            <p class="text-xs text-slate-500">Government ID &amp; 3D face liveness dossiers</p>
+                            <p class="text-xs text-slate-500">Application details, photo ID and selfie</p>
                         </div>
                     </div>
                     <span class="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-bold text-sky-800 ring-1 ring-sky-200">
@@ -411,7 +411,7 @@
                                         </p>
                                     </div>
                                     <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 uppercase">
-                                        {{ $check->liveness_verified ? '3D Biometrics OK' : 'Pending Verification' }}
+                                        {{ filled($check->selfie_path) ? 'Selfie on file' : 'Details only' }}
                                     </span>
                                 </div>
 
@@ -458,6 +458,9 @@
                                     @endif
                                     @if (filled($check->document_path) && $canReview)
                                         <p><a href="{{ route('operations.identity.document', $check) }}" target="_blank" rel="noopener" class="font-bold text-emerald-700 hover:underline">View uploaded ID document →</a></p>
+                                    @endif
+                                    @if (filled($check->selfie_path) && $canReview)
+                                        <p><a href="{{ route('operations.identity.selfie', $check) }}" target="_blank" rel="noopener" class="font-bold text-emerald-700 hover:underline">View selfie →</a></p>
                                     @endif
                                     @if (filled($check->staff_note))
                                         <p class="text-amber-800 bg-amber-50 rounded-lg p-2 mt-1">Note: {{ $check->staff_note }}</p>

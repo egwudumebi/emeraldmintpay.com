@@ -73,7 +73,7 @@
                     'body' => 'Your application was not approved, so no account details will be issued. Contact support if you think this is a mistake.',
                     'action' => ['Contact support', route('desk.support')]],
                 $identityStatus === \App\IdentityStatus::NeedsInformation => ['tone' => 'amber', 'icon' => 'upload', 'badge' => 'Action needed', 'title' => 'We need a photo of your ID',
-                    'body' => 'We could not confirm every detail on your application. Upload a government-issued photo ID and we will pick your review back up.',
+                    'body' => 'We could not confirm every detail on your application. Add a photo of your government-issued ID and take a quick selfie, and we will pick your review back up.',
                     'action' => ['Upload your ID', route('desk.identity')]],
                 $identityStatus === null && $applicationStatus === null => ['tone' => 'slate', 'icon' => 'identity', 'badge' => 'Not started', 'title' => 'Verify your identity to open your account',
                     'body' => 'We need to confirm who you are before we can issue an account number.',
@@ -98,7 +98,7 @@
                 ['label' => 'Email confirmed', 'done' => $user->hasVerifiedEmail(), 'note' => $user->hasVerifiedEmail() ? $stamp($user->email_verified_at) : 'Check your inbox for the link'],
                 ['label' => 'Identity verified', 'done' => $identityDone, 'note' => match ($identityStatus) {
                     \App\IdentityStatus::Accepted => $stamp($identityCheck?->reviewed_at) ?? 'Verified',
-                    \App\IdentityStatus::Submitted => 'In review since '.$identityCheck?->updated_at?->diffForHumans(),
+                    \App\IdentityStatus::Submitted => 'Our team is checking your details (since '.$identityCheck?->updated_at?->diffForHumans().'). Nothing for you to do.',
                     \App\IdentityStatus::NeedsInformation => 'We need a photo of your ID',
                     \App\IdentityStatus::Declined => 'Not verified',
                     default => 'Not started',
@@ -179,10 +179,17 @@
                                     <p @class(['text-sm font-semibold', 'text-slate-900' => $step['done'] || $isCurrent, 'text-slate-400' => ! $step['done'] && ! $isCurrent])>
                                         {{ $step['label'] }}
                                         @if ($isCurrent)
-                                            <span class="ml-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">Current step</span>
+                                            @php($customerActs = $identityStatus === \App\IdentityStatus::NeedsInformation && $step['label'] === 'Identity verified')
+                                            <span @class(['ml-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1', 'bg-amber-50 text-amber-800 ring-amber-200' => $customerActs, 'bg-sky-50 text-sky-700 ring-sky-200' => ! $customerActs])>{{ $customerActs ? 'Your action needed' : 'With our team' }}</span>
                                         @endif
                                     </p>
                                     <p class="mt-0.5 text-xs text-slate-500">{{ $step['note'] }}</p>
+                                    @if ($step['label'] === 'Identity verified' && ! $step['done'])
+                                        <a href="{{ route('desk.identity') }}" class="mt-1 inline-flex items-center gap-0.5 text-xs font-semibold text-desk-teal hover:underline">
+                                            {{ $identityStatus === \App\IdentityStatus::NeedsInformation ? 'Upload your ID and selfie' : 'View verification' }}
+                                            @include('partials.desk.icon', ['name' => 'chevron-right', 'class' => 'size-3.5'])
+                                        </a>
+                                    @endif
                                 </div>
                             </li>
                         @endforeach

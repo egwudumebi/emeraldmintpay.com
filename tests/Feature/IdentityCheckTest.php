@@ -7,6 +7,8 @@ use App\CorporateEntity;
 use App\IdentityStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class IdentityCheckTest extends TestCase
@@ -173,26 +175,41 @@ class IdentityCheckTest extends TestCase
         $this->assertSame(ApplicationStatus::Pending, $customer->accountApplication?->status);
     }
 
-    public function test_full_verification_records_document_and_biometric_liveness_check(): void
+    public function test_a_live_selfie_is_stored_encrypted_and_the_browser_cannot_claim_a_biometric_pass(): void
     {
-        $customer = $this->register('biometric@emeraldmint.test', 'personal');
+        $customer = $this->register('selfie@emeraldmint.test', 'personal');
 
         $this->actingAs($customer)->post(route('desk.identity.update'), $this->identityDetails([
             'legal_name' => 'Elena Vance',
-            'date_of_birth' => '1992-08-14',
             'document_number' => 'P94820144',
-            'issuing_country' => 'United States',
             'liveness_verified' => '1',
             'liveness_reference' => 'BIO-884192AX',
         ]))->assertRedirect(route('desk.identity'));
 
         $check = $customer->identityCheck()->firstOrFail();
-        $this->assertSame('passport', $check->document_type);
         $this->assertSame('P94820144', $check->document_number);
-        $this->assertSame('240 Greenwich Street', $check->address_line);
-        $this->assertTrue($check->liveness_verified);
-        $this->assertSame('BIO-884192AX', $check->liveness_reference);
-        $this->assertNotNull($check->liveness_verified_at);
+        $this->assertNotNull($check->selfie_path);
+        $this->assertNotNull($check->selfie_captured_at);
+        $this->assertStringStartsWith('identity-selfies/'.$customer->id.'/', $check->selfie_path);
+        $this->assertNotSame(UploadedFile::fake()->image('selfie.jpg', 640, 480)->get(), Storage::disk('local')->get($check->selfie_path));
+        $this->assertFalse($check->liveness_verified);
+        $this->assertNull($check->liveness_reference);
+        $this->assertArrayNotHasKey('selfie_path', $check->toArray());
+
+        $staff = User::factory()->staff()->create();
+        $this->actingAs($staff)->get(route('operations.identity.selfie', $check))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg');
+        $this->actingAs($customer)->get(route('operations.identity.selfie', $check))->assertForbidden();
+    }
+
+    public function test_the_selfie_is_required_until_one_is_on_file(): void
+    {
+        $customer = $this->register('noselfie@emeraldmint.test', 'personal');
+
+        $this->actingAs($customer)
+            ->post(route('desk.identity.update'), $this->identityDetails(['selfie_file' => null]))
+            ->assertSessionHasErrors(['selfie_file' => 'Take a selfie so we can match you to your ID.']);
     }
 
     private function register(string $email, string $entity): User

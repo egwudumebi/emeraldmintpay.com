@@ -12,7 +12,7 @@
         $identityStatus === \App\IdentityStatus::NeedsInformation => [
             'tone' => 'amber', 'icon' => 'upload', 'badge' => 'Action needed',
             'title' => 'We need a photo of your ID',
-            'body' => 'We could not confirm every detail on your application. Upload a government-issued photo ID so we can finish the review.',
+            'body' => 'We could not confirm every detail on your application. Add a photo of your government-issued ID and take a quick selfie so we can finish the review.',
             'action' => 'Upload your ID', 'primary' => true,
         ],
         $identityStatus === \App\IdentityStatus::Declined || $applicationStatus === \App\ApplicationStatus::Declined => [

@@ -10,16 +10,17 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Stores identity document uploads encrypted on the private disk.
+ * Stores identity document and selfie uploads encrypted on the private disk.
  */
 class IdentityDocumentVault
 {
     private const DISK = 'local';
 
-    public function store(User $user, UploadedFile $file): string
+    public function store(User $user, UploadedFile $file, string $kind = 'document'): string
     {
         $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension());
-        $path = 'identity-documents/'.$user->id.'/'.Str::uuid().'.'.$extension.'.enc';
+        $folder = $kind === 'selfie' ? 'identity-selfies' : 'identity-documents';
+        $path = $folder.'/'.$user->id.'/'.Str::uuid().'.'.$extension.'.enc';
 
         Storage::disk(self::DISK)->put($path, Crypt::encryptString((string) $file->get()));
 
@@ -29,9 +30,9 @@ class IdentityDocumentVault
     /**
      * @return array{contents: string, mime: string, filename: string}|null
      */
-    public function open(IdentityCheck $check): ?array
+    public function open(IdentityCheck $check, string $kind = 'document'): ?array
     {
-        $path = $check->document_path;
+        $path = $kind === 'selfie' ? $check->selfie_path : $check->document_path;
 
         if (blank($path) || ! Storage::disk(self::DISK)->exists($path)) {
             return null;
@@ -44,9 +45,10 @@ class IdentityDocumentVault
             'mime' => match ($extension) {
                 'pdf' => 'application/pdf',
                 'png' => 'image/png',
+                'webp' => 'image/webp',
                 default => 'image/jpeg',
             },
-            'filename' => 'identity-document-'.$check->user_id.'.'.$extension,
+            'filename' => 'identity-'.$kind.'-'.$check->user_id.'.'.$extension,
         ];
     }
 }

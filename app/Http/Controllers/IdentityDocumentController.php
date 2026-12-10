@@ -18,11 +18,24 @@ class IdentityDocumentController extends Controller
      */
     public function show(Request $request, IdentityCheck $identityCheck, IdentityDocumentVault $vault, AuditLog $audit): Response
     {
+        return $this->stream($request, $identityCheck, $vault, $audit, 'document');
+    }
+
+    /**
+     * Stream a customer's decrypted selfie to reviewing staff.
+     */
+    public function selfie(Request $request, IdentityCheck $identityCheck, IdentityDocumentVault $vault, AuditLog $audit): Response
+    {
+        return $this->stream($request, $identityCheck, $vault, $audit, 'selfie');
+    }
+
+    private function stream(Request $request, IdentityCheck $identityCheck, IdentityDocumentVault $vault, AuditLog $audit, string $kind): Response
+    {
         $staff = $request->user();
 
         abort_unless($staff instanceof User && $staff->allows(StaffLane::Review), 403);
 
-        $document = $vault->open($identityCheck);
+        $document = $vault->open($identityCheck, $kind);
 
         abort_if($document === null, 404);
 
@@ -30,7 +43,7 @@ class IdentityDocumentController extends Controller
             $staff,
             $identityCheck->user,
             AuditAction::IdentityDocumentViewed,
-            'Viewed the identity document for '.($identityCheck->user->name ?? 'that account').'.',
+            'Viewed the identity '.($kind === 'selfie' ? 'selfie' : 'document').' for '.($identityCheck->user->name ?? 'that account').'.',
         );
 
         return response($document['contents'], 200, [

@@ -298,6 +298,24 @@
                                         @endif
                                     </dd>
                                 </div>
+                                <div class="grid grid-cols-[9.5rem_minmax(0,1fr)] gap-3 py-2">
+                                    <dt class="text-slate-500">Selfie</dt>
+                                    <dd>
+                                        @if (filled($check->selfie_path))
+                                            @if ($canReview)
+                                                <a href="{{ route('operations.identity.selfie', $check) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-bold text-desk-teal hover:underline">
+                                                    View selfie
+                                                    @include('partials.desk.icon', ['name' => 'external', 'class' => 'size-3.5'])
+                                                </a>
+                                            @else
+                                                <span class="font-semibold text-slate-900">On file</span>
+                                            @endif
+                                            <span class="ml-1 text-slate-400">· compare it with the ID photo</span>
+                                        @else
+                                            <span class="text-slate-500">Not requested.</span>
+                                        @endif
+                                    </dd>
+                                </div>
                             </dl>
 
                             @if (filled($check->staff_note))

@@ -56,6 +56,7 @@ class StoreIdentityRequest extends FormRequest
         $user = $this->user();
         $organization = $user instanceof User && $user->entity->isOrganization();
         $hasDocumentOnFile = $user instanceof User && filled($user->identityCheck()->value('document_path'));
+        $hasSelfieOnFile = $user instanceof User && filled($user->identityCheck()->value('selfie_path'));
 
         $rules = [
             'legal_name' => ['required', 'string', 'max:120'],
@@ -73,8 +74,8 @@ class StoreIdentityRequest extends FormRequest
             'issuing_country' => ['required', 'string', Rule::in(Countries::names())],
             'document_expires_at' => ['required', 'date', 'after:today'],
             'document_file' => [$hasDocumentOnFile ? 'nullable' : 'required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:8192'],
-            'liveness_verified' => ['nullable', 'boolean'],
-            'liveness_reference' => ['nullable', 'string', 'max:80'],
+            'selfie_file' => [$hasSelfieOnFile ? 'nullable' : 'required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'consent' => ['accepted'],
         ];
 
         if ($organization) {
@@ -115,6 +116,10 @@ class StoreIdentityRequest extends FormRequest
             'document_file.required' => 'Upload a photo or scan of your ID document.',
             'document_file.mimes' => 'Upload the ID as a JPG, PNG or PDF.',
             'document_file.max' => 'The ID upload must be 8 MB or smaller.',
+            'selfie_file.required' => 'Take a selfie so we can match you to your ID.',
+            'selfie_file.mimes' => 'The selfie must be a JPG, PNG or WebP photo.',
+            'selfie_file.max' => 'The selfie must be 8 MB or smaller.',
+            'consent.accepted' => 'Confirm your details and agree to the identity check.',
             'registration_number.required' => 'Enter the registration number.',
             'owners.required' => 'Name at least one owner.',
             'owners.min' => 'Name at least one owner.',

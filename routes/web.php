@@ -115,6 +115,7 @@ Route::middleware(['auth', 'terms', 'staff'])->group(function () {
     Route::get('/operations', [OperationsController::class, 'index'])->name('operations');
     Route::get('/operations/users', [OperationsController::class, 'users'])->name('operations.users');
     Route::get('/operations/identity/{identityCheck}/document', [IdentityDocumentController::class, 'show'])->name('operations.identity.document');
+    Route::get('/operations/identity/{identityCheck}/selfie', [IdentityDocumentController::class, 'selfie'])->name('operations.identity.selfie');
     Route::get('/operations/transactions', [OperationsController::class, 'transactions'])->name('operations.transactions');
     Route::get('/operations/cards', [OperationsController::class, 'cards'])->name('operations.cards');
     Route::get('/operations/cryptos', [OperationsController::class, 'cryptos'])->name('operations.cryptos');

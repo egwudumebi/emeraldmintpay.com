@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Hidden(['document_path', 'tax_id'])]
+#[Hidden(['document_path', 'selfie_path', 'tax_id'])]
 #[Fillable([
     'user_id',
     'reviewer_id',
@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'issuing_country',
     'document_expires_at',
     'document_path',
+    'selfie_path',
+    'selfie_captured_at',
     'address_line',
     'address_line_2',
     'city',
@@ -68,6 +70,7 @@ class IdentityCheck extends Model
             'esign_consented_at' => 'datetime',
             'liveness_verified' => 'boolean',
             'liveness_verified_at' => 'datetime',
+            'selfie_captured_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];
     }
