@@ -20,10 +20,16 @@ class AccountDetailController extends Controller
 
         $detail = $issuer->issueIfEligible($user) ?? $user->accountDetail()->first();
 
+        $application = $user->accountApplication()->first();
+        $identityCheck = $user->identityCheck()->first();
+
         return view('desk.account-details', [
             'detail' => $detail,
-            'applicationStatus' => $user->accountApplication()->first()?->status,
-            'identityStatus' => $user->identityCheck()->first()?->status,
+            'user' => $user,
+            'application' => $application,
+            'identityCheck' => $identityCheck,
+            'applicationStatus' => $application?->status,
+            'identityStatus' => $identityCheck?->status,
         ]);
     }
 }

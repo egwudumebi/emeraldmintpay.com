@@ -118,8 +118,13 @@ class AccountDetailsTest extends TestCase
         $page = $this->actingAs($customer)->get(route('desk.account-details'));
 
         $page->assertOk();
+        $page->assertSee('Your account is being opened');
+        $page->assertSee('Pending approval');
+        $page->assertSeeInOrder(['Application submitted', 'Email confirmed', 'Identity verified', 'Application approved', 'Account details issued']);
         $page->assertSee('Your account details will appear here');
-        $page->assertSee('Account application approved');
+        $page->assertSee('Available after approval');
+        $page->assertSee($customer->name);
+        $page->assertDontSee('Lead Bank');
         $this->assertDatabaseCount('account_details', 0);
     }
 
