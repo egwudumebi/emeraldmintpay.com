@@ -1632,3 +1632,46 @@ document.querySelectorAll('[data-liveness-widget]').forEach((widget) => {
     });
 });
 
+
+/**
+ * Tabs: a [data-tabs] container holding [data-tab] buttons and matching [data-tab-panel] panels.
+ */
+function selectTab(tab) {
+    const container = tab.closest('[data-tabs]');
+
+    if (! container) {
+        return;
+    }
+
+    container.querySelectorAll('[data-tab]').forEach((button) => {
+        const selected = button === tab;
+        button.setAttribute('aria-selected', selected ? 'true' : 'false');
+        button.tabIndex = selected ? 0 : -1;
+    });
+
+    container.querySelectorAll('[data-tab-panel]').forEach((panel) => {
+        panel.hidden = panel.dataset.tabPanel !== tab.dataset.tab;
+    });
+}
+
+document.addEventListener('click', (event) => {
+    const tab = event.target instanceof Element ? event.target.closest('[data-tabs] [data-tab]') : null;
+
+    if (tab) {
+        selectTab(tab);
+    }
+});
+
+document.addEventListener('keydown', (event) => {
+    const tab = event.target instanceof Element ? event.target.closest('[data-tabs] [data-tab]') : null;
+
+    if (! tab || (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft')) {
+        return;
+    }
+
+    const tabs = [...tab.closest('[data-tabs]').querySelectorAll('[data-tab]')];
+    const next = tabs[(tabs.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    event.preventDefault();
+    selectTab(next);
+    next.focus();
+});

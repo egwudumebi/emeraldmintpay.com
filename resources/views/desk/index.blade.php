@@ -638,94 +638,184 @@
         </section>
     @endif
 
-    <section class="mt-6 grid gap-6 lg:grid-cols-2">
+    <section class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         @php
-            $currencyNames = [
-                'BTC' => 'Bitcoin',
-                'ETH' => 'Ethereum',
-                'USDC' => 'USD Coin',
-                'EUR' => 'Euro',
-                'GBP' => 'British Pound',
-                'USD' => 'US Dollar',
-            ];
+            $assetNames = ['BTC' => 'Bitcoin', 'ETH' => 'Ethereum', 'USDC' => 'USD Coin', 'USDT' => 'Tether'];
+            $currencySymbols = ['EUR' => '€', 'GBP' => '£'];
+            $fxLive = ($exchangeRates['source'] ?? null) === 'live';
+            $cryptoLive = $marketSource === 'coinbase';
+            $fxUpdated = filled($exchangeRates['quoted_at'] ?? null) ? \Illuminate\Support\Carbon::parse($exchangeRates['quoted_at'])->utc()->format('H:i') : null;
+            $formatPrice = function (float $price): string {
+                $decimals = match (true) {
+                    $price >= 1000 => 2,
+                    $price >= 1 => 4,
+                    default => 6,
+                };
+
+                return number_format($price, $decimals, '.', ',');
+            };
         @endphp
-        <article class="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
-            <div class="flex items-center justify-between gap-3">
+
+        {{-- Exchange rates --}}
+        <article class="rounded-3xl border border-slate-200/90 bg-white shadow-xs" data-tabs aria-labelledby="rates-heading">
+            <header class="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Markets &amp; Insights</h2>
-                    <p class="text-xs text-slate-500">Reference institutional USD conversion rates</p>
+                    <h2 id="rates-heading" class="text-base font-bold text-slate-900">Exchange rates</h2>
+                    <p class="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                        <span class="relative flex size-1.5">
+                            @if ($fxLive)
+                                <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
+                            @endif
+                            <span @class(['relative inline-flex size-1.5 rounded-full', 'bg-emerald-500' => $fxLive, 'bg-slate-400' => ! $fxLive])></span>
+                        </span>
+                        {{ $fxLive ? 'Live mid-market rates' : 'Indicative rates' }}@if ($fxUpdated) · Updated {{ $fxUpdated }} UTC @endif
+                    </p>
                 </div>
-                <a href="{{ route('convert') }}" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-desk-teal ring-1 ring-emerald-200/70 transition hover:bg-desk-teal hover:text-white">
-                    Conversion desk →
+                <a href="{{ route('convert') }}" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-desk-navy px-3.5 text-xs font-bold text-white transition hover:bg-slate-800">
+                    @include('partials.desk.icon', ['name' => 'exchange', 'class' => 'size-4'])
+                    Convert
                 </a>
+            </header>
+
+            <div class="mt-4 flex gap-1 border-b border-slate-100 px-5 sm:px-6" role="tablist" aria-label="Rate type">
+                <button type="button" role="tab" id="tab-fx" aria-controls="panel-fx" aria-selected="true" data-tab="fx" class="-mb-px border-b-2 border-desk-teal px-3 pb-2.5 text-sm font-semibold text-slate-900 transition aria-[selected=false]:border-transparent aria-[selected=false]:text-slate-500 aria-[selected=false]:hover:text-slate-800">Currencies</button>
+                <button type="button" role="tab" id="tab-digital" aria-controls="panel-digital" aria-selected="false" tabindex="-1" data-tab="digital" class="-mb-px border-b-2 border-desk-teal px-3 pb-2.5 text-sm font-semibold text-slate-900 transition aria-[selected=false]:border-transparent aria-[selected=false]:text-slate-500 aria-[selected=false]:hover:text-slate-800">Digital assets</button>
             </div>
-            <ul class="mt-4 grid gap-2.5">
-                @foreach ($markets as $market)
-                    @php
-                        $code = strtoupper((string) $market['currency']);
-                        $fullName = $currencyNames[$code] ?? $code;
-                    @endphp
-                    <li class="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 px-3.5 py-3 transition hover:border-slate-200 hover:bg-white">
-                        <div class="flex min-w-0 items-center gap-3">
-                            @include('partials.desk.currency-logo', ['currency' => $code, 'size' => 'size-10'])
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5">
-                                    <p class="truncate text-sm font-bold text-slate-900">{{ $fullName }}</p>
-                                    <span class="rounded-md bg-slate-200/75 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">{{ $code }}/USD</span>
-                                </div>
-                                <p class="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+
+            <div id="panel-fx" role="tabpanel" aria-labelledby="tab-fx" data-tab-panel="fx" class="px-5 pb-5 sm:px-6 sm:pb-6">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+                            <th scope="col" class="py-3 font-semibold">Currency pair</th>
+                            <th scope="col" class="py-3 text-right font-semibold">Rate</th>
+                            <th scope="col" class="hidden py-3 text-right font-semibold sm:table-cell">Today</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (array_slice($exchangeRates['pairs'] ?? [], 0, 8) as $pair)
+                            <tr class="transition hover:bg-slate-50/80">
+                                <td class="py-2.5">
+                                    <div class="flex items-center gap-3">
+                                        <span class="relative inline-flex h-8 w-11 shrink-0">
+                                            <x-currency-flag :code="$pair['base']" size="size-7" class="relative z-10 ring-2 ring-white" />
+                                            <x-currency-flag :code="$pair['quote']" size="size-5" class="absolute right-0 bottom-0 z-20 ring-2 ring-white" />
+                                        </span>
+                                        <span class="min-w-0">
+                                            <span class="block font-semibold text-slate-900">{{ $pair['pair'] }}</span>
+                                            <span class="block truncate text-xs text-slate-500">{{ $pair['name'] }}</span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="py-2.5 text-right font-semibold tabular-nums text-slate-900">{{ $pair['display'] }}</td>
+                                <td class="hidden py-2.5 text-right sm:table-cell">
                                     <span @class([
-                                        'size-1.5 rounded-full',
-                                        'bg-emerald-500' => $market['source'] === 'coinbase',
-                                        'bg-slate-400' => $market['source'] !== 'coinbase',
-                                    ])></span>
-                                    {{ $market['source'] === 'coinbase' ? 'Live desk feed' : 'Reference desk book' }}
-                                </p>
-                            </div>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-sm font-extrabold tabular-nums text-slate-900">${{ rtrim(rtrim(number_format($market['rate'], 8, '.', ','), '0'), '.') }}</p>
-                            <p class="text-[11px] font-medium text-emerald-600">1 {{ $code }}</p>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
+                                        'inline-flex min-w-16 justify-end rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums',
+                                        'bg-emerald-50 text-emerald-700' => $pair['change'] > 0,
+                                        'bg-rose-50 text-rose-700' => $pair['change'] < 0,
+                                        'bg-slate-100 text-slate-500' => $pair['change'] == 0,
+                                    ])>
+                                        {{ $pair['change'] > 0 ? '▲' : ($pair['change'] < 0 ? '▼' : '') }} {{ number_format(abs($pair['change']), 2) }}%
+                                    </span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="panel-digital" role="tabpanel" aria-labelledby="tab-digital" data-tab-panel="digital" class="px-5 pb-5 sm:px-6 sm:pb-6" hidden>
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+                            <th scope="col" class="py-3 font-semibold">Asset</th>
+                            <th scope="col" class="py-3 text-right font-semibold">Price (USD)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach ($markets as $market)
+                            <tr class="transition hover:bg-slate-50/80">
+                                <td class="py-2.5">
+                                    <div class="flex items-center gap-3">
+                                        @include('partials.desk.currency-logo', ['currency' => $market['currency'], 'size' => 'size-8'])
+                                        <span>
+                                            <span class="block font-semibold text-slate-900">{{ $assetNames[$market['currency']] ?? $market['currency'] }}</span>
+                                            <span class="block text-xs text-slate-500">{{ $market['currency'] }}</span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="py-2.5 text-right font-semibold tabular-nums text-slate-900">${{ $formatPrice($market['price']) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                <p class="mt-3 text-xs text-slate-500">{{ $cryptoLive ? 'Live prices from Coinbase.' : 'Indicative prices. The live feed is unavailable right now.' }} Digital assets are not legal tender and their value can change quickly.</p>
+            </div>
         </article>
 
-        <article class="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
-            <div class="flex items-center justify-between gap-3">
-                <h2 class="text-base font-bold text-slate-900">Custody</h2>
-                <a href="{{ route('desk.yield') }}" class="text-xs font-semibold text-desk-teal hover:underline">Preview yield →</a>
-            </div>
-            <p class="mt-2 text-sm text-slate-500">{{ \App\CustodyPartner::notice() }}</p>
-            <ul class="mt-4 grid gap-3 sm:grid-cols-3">
-                @foreach ($custody as $holding)
-                    <li class="rounded-2xl border border-slate-100 bg-desk-canvas p-3.5">
-                        <div class="flex items-center gap-2.5">
-                            @include('partials.desk.currency-logo', ['currency' => $holding->currency, 'size' => 'size-8'])
-                            <div>
-                                <p class="text-xs font-bold text-slate-700 uppercase">{{ $holding->currency }}</p>
-                                <p class="text-[11px] text-slate-400">{{ $currencyNames[$holding->currency] ?? 'Digital asset' }}</p>
-                            </div>
-                        </div>
-                        <p class="mt-3 text-lg font-extrabold tabular-nums text-slate-900">{{ $holding->formattedAmount() }}</p>
-                    </li>
+        {{-- Currency balances --}}
+        <article class="flex flex-col rounded-3xl border border-slate-200/90 bg-white shadow-xs" aria-labelledby="balances-heading">
+            <header class="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+                <div>
+                    <h2 id="balances-heading" class="text-base font-bold text-slate-900">Currency balances</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">Everything you hold besides US dollars</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">Approx. value</p>
+                    <p class="text-lg font-extrabold tabular-nums text-slate-900">${{ number_format($balances['total'], 2) }}</p>
+                </div>
+            </header>
+
+            <div class="flex-1 px-5 pb-2 sm:px-6">
+                @foreach (['fiat' => 'Foreign currency', 'digital' => 'Digital assets'] as $group => $groupLabel)
+                    @if (! empty($balances[$group]))
+                        <h3 class="mt-5 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">{{ $groupLabel }}</h3>
+                        <ul class="mt-1 divide-y divide-slate-100">
+                            @foreach ($balances[$group] as $balance)
+                                @php($code = $balance['currency'])
+                                <li class="flex items-center justify-between gap-3 py-3">
+                                    <span class="flex min-w-0 items-center gap-3">
+                                        @if ($group === 'fiat')
+                                            <x-currency-flag :code="$code" size="size-8" />
+                                        @else
+                                            @include('partials.desk.currency-logo', ['currency' => $code, 'size' => 'size-8'])
+                                        @endif
+                                        <span class="min-w-0">
+                                            <span class="block truncate text-sm font-semibold text-slate-900">{{ \App\Services\CurrencyRateBoard::NAMES[$code] ?? $assetNames[$code] ?? $code }}</span>
+                                            <span class="flex items-center gap-1.5 text-xs text-slate-500">
+                                                {{ $code }}
+                                                @if (\App\CustodyPartner::holds($code))
+                                                    <span class="rounded bg-slate-100 px-1 py-px text-[10px] font-semibold text-slate-500">Custody</span>
+                                                @endif
+                                            </span>
+                                        </span>
+                                    </span>
+                                    <span class="text-right">
+                                        <span class="block text-sm font-bold tabular-nums text-slate-900">
+                                            @isset($currencySymbols[$code]){{ $currencySymbols[$code] }}{{ $balance['formatted'] }}@else{{ $balance['formatted'] }} <span class="text-xs font-semibold text-slate-500">{{ $code }}</span>@endisset
+                                        </span>
+                                        <span class="block text-xs tabular-nums text-slate-500">{{ $balance['usd'] === null ? 'No quote' : '≈ $'.number_format($balance['usd'], 2) }}</span>
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                 @endforeach
-            </ul>
-            @if ($holdings->isNotEmpty())
-                <h3 class="mt-5 text-xs font-bold tracking-[0.14em] text-slate-400 uppercase">Spot currencies</h3>
-                <ul class="mt-2.5 grid gap-3 sm:grid-cols-2">
-                    @foreach ($holdings as $holding)
-                        <li class="flex items-center justify-between rounded-2xl border border-slate-100 bg-desk-canvas px-4 py-3">
-                            <span class="flex items-center gap-2.5">
-                                @include('partials.desk.currency-logo', ['currency' => $holding->currency, 'size' => 'size-8'])
-                                <span class="text-xs font-bold text-slate-700 uppercase">{{ $holding->currency }}</span>
-                            </span>
-                            <span class="text-base font-extrabold tabular-nums text-slate-900">{{ $holding->formattedAmount() }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
+
+                @if (empty($balances['fiat']) && empty($balances['digital']))
+                    <p class="mt-5 text-sm text-slate-500">You do not hold any other currencies yet. Convert dollars to start a balance.</p>
+                @endif
+            </div>
+
+            <footer class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-b-3xl border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 sm:px-6">
+                <p class="flex max-w-md items-start gap-2 text-xs leading-relaxed text-slate-500">
+                    @include('partials.desk.icon', ['name' => 'shield', 'class' => 'mt-0.5 size-3.5 shrink-0 text-slate-400'])
+                    {{ \App\CustodyPartner::notice() }}
+                </p>
+                <a href="{{ route('desk.yield') }}" class="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-desk-teal hover:underline">
+                    Preview yield
+                    @include('partials.desk.icon', ['name' => 'chevron-right', 'class' => 'size-3.5'])
+                </a>
+            </footer>
         </article>
     </section>
 </x-desk-page>

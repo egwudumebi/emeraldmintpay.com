@@ -19,6 +19,7 @@ use App\Models\User;
 use App\PaymentDirection;
 use App\Services\AuditLog;
 use App\Services\BookAlerts;
+use App\Services\CurrencyRateBoard;
 use App\Services\MarketRateGateway;
 use App\Services\PreviewLedger;
 use Illuminate\Contracts\View\View;
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\Mail;
 
 class DeskController extends Controller
 {
-    public function index(MarketRateGateway $rates): View
+    public function index(MarketRateGateway $rates, CurrencyRateBoard $exchangeRates): View
     {
         $user = auth()->user();
 
@@ -75,17 +76,20 @@ class DeskController extends Controller
                 ->latest()
                 ->get(),
             'custody' => $user->holdings()->whereIn('currency', CustodyPartner::ASSETS)->orderBy('currency')->get(),
-            'holdings' => $user->holdings()->where('currency', '!=', 'USD')->whereNotIn('currency', CustodyPartner::ASSETS)->orderBy('currency')->get(),
+            'balances' => $this->currencyBalances($user, $book['rates'] ?? []),
             'entries' => $user->ledgerEntries()->latest()->limit(8)->get(),
             'previewCard' => $user->previewCards()->latest()->first(),
+            'exchangeRates' => $exchangeRates->board(),
             'markets' => collect($book['rates'] ?? [])
-                ->only(['BTC', 'ETH', 'EUR', 'GBP', 'USDC'])
-                ->map(fn ($rate, $currency) => [
+                ->only(CustodyPartner::ASSETS)
+                ->filter(fn ($rate): bool => (float) $rate > 0)
+                ->map(fn ($rate, $currency): array => [
                     'currency' => $currency,
-                    'rate' => (float) $rate,
-                    'source' => $book['source'] ?? 'fallback',
+                    'price' => 1 / (float) $rate,
                 ])
                 ->values(),
+            'marketSource' => $book['source'] ?? 'fallback',
+            'marketQuotedAt' => $book['quoted_at'] ?? null,
             'unreadAlerts' => $user->unreadNotifications()->count(),
             'frozen' => $user->isFrozen(),
             'applicationStatus' => $user->accountApplication?->status,
@@ -188,6 +192,39 @@ class DeskController extends Controller
         return redirect()
             ->route('desk')
             ->with('status', 'Moved '.$entry->summary().'.');
+    }
+
+    /**
+     * Every non-dollar balance with its approximate value in US dollars.
+     *
+     * @param  array<string, float>  $perDollar  Units of each currency per one US dollar.
+     * @return array{fiat: list<array{currency: string, amount: float, formatted: string, usd: float|null}>, digital: list<array{currency: string, amount: float, formatted: string, usd: float|null}>, total: float}
+     */
+    private function currencyBalances(User $user, array $perDollar): array
+    {
+        $balances = ['fiat' => [], 'digital' => [], 'total' => 0.0];
+
+        $user->holdings()
+            ->where('currency', '!=', 'USD')
+            ->get()
+            ->groupBy('currency')
+            ->sortKeys()
+            ->each(function ($holdings, string $currency) use (&$balances, $perDollar): void {
+                $amount = (float) $holdings->sum(fn (Holding $holding): float => (float) $holding->amount);
+                $rate = (float) ($perDollar[$currency] ?? 0);
+                $usd = $rate > 0 ? $amount / $rate : null;
+                $places = PreviewLedger::decimals()[$currency] ?? 2;
+
+                $balances[array_key_exists($currency, CurrencyRateBoard::NAMES) ? 'fiat' : 'digital'][] = [
+                    'currency' => $currency,
+                    'amount' => $amount,
+                    'formatted' => number_format($amount, $places, '.', ','),
+                    'usd' => $usd,
+                ];
+                $balances['total'] += $usd ?? 0.0;
+            });
+
+        return $balances;
     }
 
     public function convert(ConvertRequest $request, PreviewLedger $ledger, MarketRateGateway $rates, BookAlerts $alerts): JsonResponse
