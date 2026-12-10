@@ -17,43 +17,24 @@
             'card' => 'Reserved for corporate card spend',
         ];
         $needsTransferPin = ! filled(auth()->user()?->getRawOriginal('transfer_pin'));
+        $showSetup = ($identityStatus ?? null) !== \App\IdentityStatus::Accepted
+            || $applicationStatus === \App\ApplicationStatus::Pending
+            || $needsTransferPin
+            || $rawTotal <= 0;
+        $showAlertsNotice = ! $showSetup && $unreadAlerts > 0;
     @endphp
 
-    @include('partials.desk.onboarding', ['identityStatus' => $identityStatus ?? null, 'hasPin' => ! $needsTransferPin, 'funded' => $rawTotal > 0])
-
-    @if ($needsTransferPin)
-        <section class="mb-6 rounded-3xl border border-desk-teal/35 bg-gradient-to-r from-emerald-50/90 via-white to-emerald-50/50 p-5 shadow-xs sm:p-6" data-dismissible aria-labelledby="setup-pin-heading">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="flex items-start gap-3">
-                    <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-desk-navy text-emerald-300 shadow-xs">
-                        @include('partials.desk.icon', ['name' => 'shield'])
-                    </span>
-                    <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 id="setup-pin-heading" class="text-base font-bold text-slate-900">Set up your 4-digit transaction PIN</h2>
-                            <span class="rounded-full bg-desk-teal/15 px-2.5 py-0.5 text-[11px] font-bold text-desk-teal">Recommended security step</span>
-                        </div>
-                        <p class="mt-1 text-xs text-slate-600">Protect outbound wires, ACH transfers, and internal dollar moves with a dedicated 4-digit transaction PIN.</p>
-                    </div>
-                </div>
-                <button type="button" data-dismiss class="inline-flex size-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200/60 hover:text-slate-700" aria-label="Dismiss PIN setup prompt">
-                    @include('partials.desk.icon', ['name' => 'close'])
-                </button>
-            </div>
-
-            <form method="POST" action="{{ route('desk.security.update') }}" class="mt-4 flex flex-wrap items-end gap-5 border-t border-emerald-200/60 pt-4">
-                @csrf
-                <input type="hidden" name="kind" value="transfer">
-                <x-pin-boxes name="pin" label="New transaction PIN" />
-                <x-pin-boxes name="pin_confirmation" label="Confirm transaction PIN" />
-                <button type="submit" class="inline-flex h-12 items-center justify-center rounded-full bg-desk-navy px-6 text-sm font-bold text-white shadow-xs transition hover:bg-desk-teal">
-                    Save transaction PIN
-                </button>
-            </form>
-        </section>
+    @if ($showSetup)
+        @include('partials.desk.onboarding', [
+            'identityStatus' => $identityStatus ?? null,
+            'applicationStatus' => $applicationStatus,
+            'hasPin' => ! $needsTransferPin,
+            'funded' => $rawTotal > 0,
+            'unreadAlerts' => $unreadAlerts,
+        ])
     @endif
 
-    @if ($frozen || $applicationStatus === \App\ApplicationStatus::Pending || $incomingPayments > 0 || $incomingPurchases > 0 || $heldScreenings > 0 || $unreadAlerts > 0)
+    @if ($frozen || $incomingPayments > 0 || $incomingPurchases > 0 || $heldScreenings > 0 || $showAlertsNotice)
         <div class="mb-6 grid gap-3 lg:grid-cols-2" data-dismiss-group>
             @if ($frozen)
                 <div class="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm text-red-700 shadow-xs lg:col-span-2" data-dismissible>
@@ -69,24 +50,7 @@
                 </div>
             @endif
 
-            @if ($applicationStatus === \App\ApplicationStatus::Pending)
-                <div class="flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-sm text-slate-700 shadow-xs" data-dismissible>
-                    <div class="flex min-w-0 items-center gap-3">
-                        <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                            @include('partials.desk.icon', ['name' => 'verify'])
-                        </span>
-                        <p>Your account application is waiting for staff review.</p>
-                    </div>
-                    <div class="flex shrink-0 items-center gap-2">
-                        <a href="{{ route('desk.identity') }}" class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-2xs ring-1 ring-slate-200 transition hover:border-desk-teal hover:text-desk-teal">Verification</a>
-                        <button type="button" data-dismiss class="inline-flex size-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-amber-100/80 hover:text-slate-700" aria-label="Dismiss notification">
-                            @include('partials.desk.icon', ['name' => 'close'])
-                        </button>
-                    </div>
-                </div>
-            @endif
-
-            @if ($unreadAlerts > 0)
+            @if ($showAlertsNotice)
                 <div class="flex items-center justify-between gap-3 rounded-2xl border border-desk-teal/25 bg-emerald-50/70 px-4 py-3 text-sm font-semibold text-emerald-900 shadow-xs transition hover:border-desk-teal hover:bg-emerald-50" data-dismissible>
                     <a href="{{ route('desk.alerts') }}" class="flex min-w-0 flex-1 items-center justify-between gap-3">
                         <span class="flex items-center gap-3">
