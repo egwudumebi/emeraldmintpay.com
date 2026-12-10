@@ -134,9 +134,20 @@
                     @if (! empty($entityLabel))
                         <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/80 sm:px-3 sm:text-xs">{{ $entityLabel }}</span>
                     @endif
-                    <span class="rounded-full bg-desk-teal/20 text-emerald-200 border border-desk-teal/30 px-2.5 py-1 text-[11px] font-semibold sm:px-3 sm:text-xs">
-                        Live Account
-                    </span>
+                    @if ($applicationStatus === \App\ApplicationStatus::Pending)
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 sm:px-3 sm:text-xs">
+                            <span class="size-1.5 rounded-full bg-amber-300"></span>
+                            Pending approval
+                        </span>
+                    @elseif ($applicationStatus === \App\ApplicationStatus::Declined)
+                        <span class="rounded-full border border-rose-300/30 bg-rose-400/15 px-2.5 py-1 text-[11px] font-semibold text-rose-200 sm:px-3 sm:text-xs">
+                            Not approved
+                        </span>
+                    @else
+                        <span class="rounded-full border border-desk-teal/30 bg-desk-teal/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 sm:px-3 sm:text-xs">
+                            Live Account
+                        </span>
+                    @endif
                 </div>
 
                 <p class="mt-4 text-[11px] font-semibold tracking-[0.14em] text-white/60 uppercase sm:text-xs">Operating balance</p>

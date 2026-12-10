@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\ApplicationStatus;
 use App\CorporateEntity;
 use App\Models\User;
 use App\Services\PreviewLedger;
@@ -195,6 +196,14 @@ class DeskAccountPagesTest extends TestCase
         $desk->assertSee('In review');
         $desk->assertSee('Set your transaction PIN');
         $desk->assertSee(route('desk.identity'), false);
+        $desk->assertSee('Pending approval');
+        $desk->assertDontSee('Live Account');
+
+        $user->accountApplication->update(['status' => ApplicationStatus::Approved]);
+
+        $approved = $this->actingAs($user->fresh())->get(route('desk'));
+        $approved->assertSee('Live Account');
+        $approved->assertDontSee('Pending approval');
     }
 
     private function openBook(string $email = 'ada@emeraldmint.test'): User
