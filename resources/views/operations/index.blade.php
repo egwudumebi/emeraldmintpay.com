@@ -459,14 +459,8 @@
                                     @if (filled($check->document_path) && $canReview)
                                         <p><a href="{{ route('operations.identity.document', $check) }}" target="_blank" rel="noopener" class="font-bold text-emerald-700 hover:underline">View uploaded ID document →</a></p>
                                     @endif
-                                    @if (filled($check->tax_id))
-                                        <p class="text-slate-600">Tax ID: <span class="font-mono text-slate-900">{{ $check->tax_id }}</span></p>
-                                    @endif
-                                    @if (filled($check->residential_address))
-                                        <p class="text-slate-600">Address: <span class="text-slate-800">{{ $check->residential_address }}</span></p>
-                                    @endif
-                                    @if (filled($check->notes))
-                                        <p class="text-amber-800 bg-amber-50 rounded-lg p-2 mt-1">Note: {{ $check->notes }}</p>
+                                    @if (filled($check->staff_note))
+                                        <p class="text-amber-800 bg-amber-50 rounded-lg p-2 mt-1">Note: {{ $check->staff_note }}</p>
                                     @endif
                                 </div>
 
@@ -481,7 +475,7 @@
 
                                         <form method="POST" action="{{ route('operations.identity.question', $check) }}" class="flex items-center gap-1.5">
                                             @csrf
-                                            <input name="notes" placeholder="Clarification note..." class="h-9 w-44 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-amber-400">
+                                            <input name="note" required maxlength="500" placeholder="Clarification note..." class="h-9 w-44 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-amber-400">
                                             <button type="submit" class="inline-flex h-9 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-800 transition hover:bg-amber-100">
                                                 Question
                                             </button>
@@ -489,7 +483,7 @@
 
                                         <form method="POST" action="{{ route('operations.identity.decline', $check) }}" class="flex items-center gap-1.5">
                                             @csrf
-                                            <input name="notes" placeholder="Decline reason..." class="h-9 w-44 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-red-400">
+                                            <input name="note" required maxlength="500" placeholder="Decline reason..." class="h-9 w-44 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-red-400">
                                             <button type="submit" class="inline-flex h-9 items-center justify-center rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100">
                                                 Decline
                                             </button>

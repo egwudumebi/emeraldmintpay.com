@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\ApplicationStatus;
+use App\IdentityStatus;
 use App\Models\User;
 use App\Services\PreviewLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -227,6 +228,52 @@ class OperationsDeskTest extends TestCase
             'currency' => 'USD',
             'amount' => '100',
         ])->assertForbidden();
+    }
+
+    public function test_staff_review_a_customer_from_the_user_directory_without_seeing_the_full_tax_id(): void
+    {
+        $customer = $this->registerCustomer();
+        $staff = User::factory()->staff()->create();
+
+        $directory = $this->actingAs($staff)->get(route('operations.users'));
+        $directory->assertOk();
+        $directory->assertSee('Registered Accounts');
+        $directory->assertSee('Needs review');
+        $directory->assertSee(route('operations.users', ['user' => $customer->id]), false);
+
+        $panel = $this->actingAs($staff)->get(route('operations.users', ['user' => $customer->id]));
+        $panel->assertOk();
+        $panel->assertSee('Account application');
+        $panel->assertSee('Approve application');
+        $panel->assertSee('Verify identity');
+        $panel->assertSee('•••-••-6789');
+        $panel->assertDontSee('123-45-6789');
+
+        $this->actingAs($staff)->get(route('operations'))->assertDontSee('123-45-6789');
+    }
+
+    public function test_decisions_taken_in_the_user_directory_return_to_the_same_person(): void
+    {
+        $customer = $this->registerCustomer();
+        $staff = User::factory()->staff()->create();
+        $back = route('operations.users', ['user' => $customer->id]);
+
+        $this->actingAs($staff)
+            ->post(route('operations.identity.question', $customer->identityCheck), ['note' => 'Please upload a photo of your driver license.', 'return_to' => 'users'])
+            ->assertRedirect($back);
+        $this->assertSame(IdentityStatus::NeedsInformation, $customer->identityCheck->fresh()->status);
+        $this->assertSame('Please upload a photo of your driver license.', $customer->identityCheck->fresh()->staff_note);
+
+        $this->actingAs($staff)
+            ->post(route('operations.applications.approve', $customer->accountApplication), ['return_to' => 'users'])
+            ->assertRedirect($back);
+        $this->assertSame(ApplicationStatus::Approved, $customer->accountApplication->fresh()->status);
+
+        $this->actingAs($staff)
+            ->post(route('operations.accounts.freeze', $customer), ['return_to' => 'users'])
+            ->assertRedirect($back);
+
+        $this->actingAs($staff)->get($back)->assertSee('Unfreeze account');
     }
 
     private function registerCustomer(): User

@@ -86,16 +86,22 @@ class OperationsController extends Controller
         ]);
     }
 
-    public function users(): View
+    public function users(Request $request): View
     {
         $staff = auth()->user();
+        $selected = $request->filled('user')
+            ? User::query()->with(['accountApplication.reviewer', 'identityCheck.reviewer', 'holdings', 'accountDetail'])->find($request->integer('user'))
+            : null;
 
         return view('operations.users', [
-            'accounts' => User::query()->with(['accountApplication', 'identityCheck', 'holdings'])->orderBy('name')->get(),
+            'accounts' => User::query()->with(['accountApplication', 'identityCheck'])->orderBy('name')->get(),
+            'selected' => $selected,
             'totalUsers' => User::count(),
             'totalClients' => User::where('staff', false)->count(),
             'totalStaff' => User::where('staff', true)->count(),
             'totalFrozen' => User::whereNotNull('frozen_at')->count(),
+            'pendingApplications' => AccountApplication::where('status', ApplicationStatus::Pending)->count(),
+            'pendingIdentity' => IdentityCheck::where('status', IdentityStatus::Submitted)->count(),
             'canOperate' => $staff instanceof User && $staff->allows(StaffLane::Operate),
             'canReview' => $staff instanceof User && $staff->allows(StaffLane::Review),
         ]);
@@ -428,8 +434,7 @@ class OperationsController extends Controller
         $alerts->bookFrozen($account, true);
         $audit->record($staff, $account, AuditAction::BookFrozen, 'Froze the account for '.$account->name.'.');
 
-        return redirect()
-            ->route('operations')
+        return $this->afterReview($request, $account->id)
             ->with('status', 'Froze the account for '.$account->name.'.');
     }
 
@@ -445,8 +450,7 @@ class OperationsController extends Controller
         $alerts->bookFrozen($account, false);
         $audit->record($staff, $account, AuditAction::BookUnfrozen, 'Reopened the account for '.$account->name.'.');
 
-        return redirect()
-            ->route('operations')
+        return $this->afterReview($request, $account->id)
             ->with('status', 'Reopened the account for '.$account->name.'.');
     }
 
@@ -557,8 +561,7 @@ class OperationsController extends Controller
             'Updated the identity check for '.($customer->name ?? 'that account').'.',
         );
 
-        return redirect()
-            ->route('operations')
+        return $this->afterReview($request, $identityCheck->user_id)
             ->with('status', 'Updated the identity check for '.($customer->name ?? 'that account').'.');
     }
 
@@ -596,8 +599,7 @@ class OperationsController extends Controller
             $summary,
         );
 
-        return redirect()
-            ->route('operations')
+        return $this->afterReview($request, $application->user_id)
             ->with('status', $summary);
     }
 
@@ -671,6 +673,18 @@ class OperationsController extends Controller
         return redirect()
             ->route('operations')
             ->with('status', $summary);
+    }
+
+    /**
+     * Send the reviewer back to the user directory when the action came from it.
+     */
+    private function afterReview(Request $request, ?int $userId): RedirectResponse
+    {
+        if ($request->input('return_to') === 'users') {
+            return redirect()->route('operations.users', array_filter(['user' => $userId]));
+        }
+
+        return redirect()->route('operations');
     }
 
     private function lane(Request $request, StaffLane $lane): User
