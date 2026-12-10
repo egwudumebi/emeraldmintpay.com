@@ -10,6 +10,7 @@ use App\Models\IdentityCheck;
 use App\Models\User;
 use App\Services\AccountDetails\AccountDetailsIssuer;
 use App\Services\AccountDetails\AccountDetailsProvider;
+use App\Services\AccountDetails\InHouseAccountDetailsProvider;
 use App\Services\AccountDetails\LeadBankAccountDetailsProvider;
 use App\Services\AccountDetails\SandboxAccountDetailsProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -136,6 +137,89 @@ class AccountDetailsTest extends TestCase
     /**
      * @return array{0: User, 1: IdentityCheck}
      */
+    /**
+     * Passes the ABA checksum but starts with 50, which is outside every Federal Reserve range.
+     */
+    private const TEST_ROUTING = '500000005';
+
+    private function useInHouse(array $overrides = []): void
+    {
+        config([
+            'services.account_details.driver' => 'in_house',
+            'services.account_details.in_house' => array_merge([
+                'bank_name' => 'Emerald Test Bank',
+                'bank_address' => '1 Test Plaza, New York, NY 10001',
+                'routing_number' => self::TEST_ROUTING,
+                'wire_routing_number' => null,
+                'swift_code' => 'emtsus33',
+                'account_number_prefix' => '42',
+                'account_number_length' => 10,
+            ], $overrides),
+        ]);
+    }
+
+    public function test_the_bank_issues_its_own_account_numbers_under_its_routing_number(): void
+    {
+        $this->useInHouse();
+        $customer = $this->approvedCustomer();
+
+        $page = $this->actingAs($customer)->get(route('desk.account-details'));
+
+        $detail = $customer->accountDetail()->firstOrFail();
+        $expected = '42'.str_pad((string) $customer->id, 7, '0', STR_PAD_LEFT);
+        $expected .= InHouseAccountDetailsProvider::luhnCheckDigit($expected);
+
+        $this->assertSame(AccountDetail::IN_HOUSE, $detail->provider);
+        $this->assertSame(AccountDetailStatus::Active, $detail->status);
+        $this->assertSame($expected, $detail->account_number);
+        $this->assertSame(10, strlen($detail->account_number));
+        $this->assertSame(self::TEST_ROUTING, $detail->ach_routing_number);
+        $this->assertSame(self::TEST_ROUTING, $detail->wire_routing_number);
+        $this->assertSame('EMTSUS33', $detail->swift_code);
+        $this->assertNotSame($expected, DB::table('account_details')->where('id', $detail->id)->value('account_number'));
+
+        $page->assertOk();
+        $page->assertSee($expected);
+        $page->assertSee('Emerald Test Bank');
+        $page->assertDontSee('Sandbox');
+    }
+
+    public function test_nothing_is_issued_without_a_valid_routing_number(): void
+    {
+        foreach (['', '000000000', '123456789', '50000000'] as $routing) {
+            $this->assertFalse(InHouseAccountDetailsProvider::isValidRoutingNumber($routing === '' ? null : $routing));
+        }
+        $this->assertTrue(InHouseAccountDetailsProvider::isValidRoutingNumber(self::TEST_ROUTING));
+
+        $this->useInHouse(['routing_number' => '123456789']);
+        $customer = $this->approvedCustomer();
+
+        $page = $this->actingAs($customer)->get(route('desk.account-details'));
+
+        $detail = $customer->accountDetail()->firstOrFail();
+        $this->assertSame(AccountDetailStatus::Pending, $detail->status);
+        $this->assertNull($detail->account_number);
+        $page->assertSee('Your account details are being issued');
+        $page->assertDontSee('123456789');
+    }
+
+    public function test_sandbox_details_can_be_reissued_by_the_bank(): void
+    {
+        $customer = $this->approvedCustomer();
+        app(AccountDetailsIssuer::class)->issueIfEligible($customer);
+        $this->assertTrue($customer->accountDetail()->firstOrFail()->isSandbox());
+
+        $this->useInHouse();
+        $this->artisan('account-details:reissue-sandbox')
+            ->expectsOutputToContain('1 issued, 0 pending')
+            ->assertSuccessful();
+
+        $detail = $customer->accountDetail()->firstOrFail();
+        $this->assertSame(AccountDetail::IN_HOUSE, $detail->provider);
+        $this->assertSame(self::TEST_ROUTING, $detail->ach_routing_number);
+        $this->actingAs($customer)->get(route('desk.account-details'))->assertDontSee('Sandbox — not valid for real payments');
+    }
+
     private function submittedCustomer(): array
     {
         $customer = User::factory()->create([

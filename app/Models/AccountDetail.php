@@ -36,6 +36,8 @@ class AccountDetail extends Model
 
     public const SANDBOX = 'sandbox';
 
+    public const IN_HOUSE = 'in_house';
+
     /**
      * @return array<string, string>
      */

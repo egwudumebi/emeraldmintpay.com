@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\AccountDetails\AccountDetailsProvider;
+use App\Services\AccountDetails\InHouseAccountDetailsProvider;
 use App\Services\AccountDetails\LeadBankAccountDetailsProvider;
 use App\Services\AccountDetails\SandboxAccountDetailsProvider;
 use Illuminate\Support\Facades\View;
@@ -22,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(AccountDetailsProvider::class, function (): AccountDetailsProvider {
             return match (config('services.account_details.driver')) {
+                'in_house' => new InHouseAccountDetailsProvider((array) config('services.account_details.in_house', [])),
                 'lead_bank' => new LeadBankAccountDetailsProvider(
                     config('services.lead_bank.key'),
                     config('services.lead_bank.url'),
