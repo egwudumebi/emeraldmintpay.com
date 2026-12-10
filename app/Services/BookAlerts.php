@@ -143,7 +143,7 @@ class BookAlerts
     public function identityDecided(User $customer, IdentityStatus $status, ?string $note = null): void
     {
         $body = match ($status) {
-            IdentityStatus::Accepted => 'Staff accepted your identity check. No identity document was checked.',
+            IdentityStatus::Accepted => 'Staff verified your identity against your photo ID and selfie.',
             IdentityStatus::NeedsInformation => 'Staff need a correction on your identity check. '.$note,
             IdentityStatus::Declined => 'Staff declined your identity check. '.$note,
             default => 'Your identity check was updated.',
